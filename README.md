@@ -58,6 +58,10 @@ The map files are already in `public/rasters`. To rebuild them, run `scripts/pre
 
 There is no server, account or database. Farm outlines stay in the browser. A draft passport link holds its data in the part after `#`, which browsers don't send to the server.
 
+## Agreement test
+
+We compared the maps with labels made from dated pictures of 40 spots. The forest map agreed on 30 of 35 scored spots, and the tree-loss map on 28 of 35. The forest map called 5 of 7 orchard or planted spots "forest", which is why the app has a review step. An AI assistant made the labels without seeing the map results, and this is not an accuracy figure for Saharanpur. Details and every disagreement: [docs/results.md](docs/results.md).
+
 ## Limits
 
 - Growers, weights and papers in the app are **sample data**. The satellite maps are real.
