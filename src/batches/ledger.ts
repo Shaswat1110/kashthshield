@@ -162,7 +162,7 @@ export function farmClearance(farm: Farm, geometryKey: string): FarmClearance {
   const { check, review } = farm;
   if (check?.status === "clear") return "clear";
   const complete = review && [review.evidence, review.reason, review.reviewer].every((text) => text?.trim());
-  if (check?.status === "review" && complete && review.geometryKey === geometryKey) return "reviewed";
+  if (check?.status === "review" && complete && review.decision === "accept" && review.geometryKey === geometryKey) return "reviewed";
   return "blocked";
 }
 

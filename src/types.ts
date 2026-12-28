@@ -26,6 +26,8 @@ export type LandUse = "orchard" | "farm" | "timber-plantation" | "natural-forest
 /** A person's decision about a satellite warning. The original warning always stays visible. */
 export interface Review {
   landUse: LandUse;
+  /** "hold" keeps the wood blocked even though a person has looked at it. */
+  decision: "accept" | "hold";
   evidence: string;
   reason: string;
   /** Typed in by the user. Self-declared, not verified. */

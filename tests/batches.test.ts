@@ -133,7 +133,7 @@ describe("origin", () => {
 
 describe("farm clearance", () => {
   const review: Review = {
-    landUse: "orchard", evidence: "Photo 12", reason: "Mango orchard since 1995", reviewer: "Asha",
+    landUse: "orchard", decision: "accept", evidence: "Photo 12", reason: "Mango orchard since 1995", reviewer: "Asha",
     reviewedAt: "2026-12-28", geometryKey: "outline-1",
   };
   const farm = (status: CheckStatus | null, r: Review | null = null): Farm => ({
@@ -147,6 +147,9 @@ describe("farm clearance", () => {
   it("needs a review for a warning", () => {
     expect(farmClearance(farm("review"), "outline-1")).toBe("blocked");
     expect(farmClearance(farm("review", review), "outline-1")).toBe("reviewed");
+  });
+  it("keeps wood blocked when the reviewer decides to hold it", () => {
+    expect(farmClearance(farm("review", { ...review, decision: "hold" }), "outline-1")).toBe("blocked");
   });
   it("ignores a review of an older outline", () => {
     expect(farmClearance(farm("review", review), "outline-2")).toBe("blocked");
