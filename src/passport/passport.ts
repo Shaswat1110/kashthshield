@@ -23,7 +23,7 @@ const isDate = (v: unknown) =>
 
 function isFarm(f: unknown): f is PassportFarm {
   return isObject(f) && isText(f.name, 120) && isText(f.producer, 120) &&
-    isNumber(f.areaHa, 0, 100_000) && isNumber(f.lat, -90, 90) && isNumber(f.lon, -180, 180) &&
+    isNumber(f.areaHa, 0.0001, 100_000) && isNumber(f.lat, -90, 90) && isNumber(f.lon, -180, 180) &&
     // A farm with a warning must be reviewed. High-risk and no-data farms never get a passport.
     ((f.satelliteResult === "clear" && (f.clearance === "clear" || f.clearance === "reviewed")) ||
       (f.satelliteResult === "review" && f.clearance === "reviewed")) &&

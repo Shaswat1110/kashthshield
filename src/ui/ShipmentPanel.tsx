@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { removeFromShipment, type Gate } from "../batches/ledger";
-import { buildLocationFile, locationFileText } from "../export/geojson";
-import { centreOf } from "../map/MapStage";
-import { draftUrl, qrSvg } from "../passport/passport";
+import { shipmentDraftUrl, shipmentLocationFile } from "../export/shipment";
+import { qrSvg } from "../passport/passport";
 import { BASE, siteAddress } from "../site";
-import type { Farm, FarmClearance, Ledger, PassportPayload, Product } from "../types";
+import type { Farm, Ledger, Product } from "../types";
 import { CLEARANCE_WORDS, formatKg } from "./words";
 
 interface Props {
@@ -12,7 +11,6 @@ interface Props {
   ledger: Ledger;
   gate: Gate;
   product: Product;
-  clearanceOf: (farmId: string) => FarmClearance;
   change: (next: (ledger: Ledger) => Ledger) => boolean;
 }
 
@@ -23,7 +21,7 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function ShipmentPanel({ farms, ledger, gate, product, clearanceOf, change }: Props) {
+export default function ShipmentPanel({ farms, ledger, gate, product, change }: Props) {
   const [draft, setDraft] = useState<{ url: string; svg: string } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -31,38 +29,20 @@ export default function ShipmentPanel({ farms, ledger, gate, product, clearanceO
     setError("");
   }, [ledger, farms]);
 
-  const supplying = farms.filter((f) => gate.farmIds.includes(f.id));
-
-  const saveFile = () => {
-    const { collection, problems } = buildLocationFile(
-      supplying.map((f) => ({ name: f.name, producer: f.producer, geometry: f.geometry, areaHa: f.check!.farmHa })),
-    );
-    if (problems.length) return setError(problems.join(" "));
-    download("kashthshield-locations.geojson", locationFileText(collection));
-  };
-
-  const makePassport = async () => {
-    const payload: PassportPayload = {
-      version: 1,
-      id: "draft",
-      sample: supplying.some((f) => f.sample),
-      issuedAt: new Date().toISOString().slice(0, 10),
-      product,
-      netKg: gate.netKg,
-      farms: supplying.map((f) => {
-        const [lon, lat] = centreOf(f.geometry);
-        const clearance = clearanceOf(f.id) === "reviewed" ? "reviewed" : "clear";
-        return { name: f.name, producer: f.producer, areaHa: f.check!.farmHa, lat, lon, clearance, satelliteResult: f.check!.status, reviewReason: clearance === "reviewed" ? f.review?.reason : undefined };
-      }),
-      maps: { forest: "JRC GFC2020 V4", loss: "Hansen GFC v1.13 (2001-2025)" },
-    };
+  const attempt = async (work: () => void | Promise<void>) => {
     try {
-      const url = draftUrl(siteAddress(), payload);
-      setDraft({ url, svg: await qrSvg(url) });
+      setError("");
+      await work();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The passport couldn't be made.");
+      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
     }
   };
+  const saveFile = () => attempt(() => download("kashthshield-locations.geojson", shipmentLocationFile(ledger, farms)));
+  const makePassport = () =>
+    attempt(async () => {
+      const url = shipmentDraftUrl(siteAddress(), ledger, farms, product);
+      setDraft({ url, svg: await qrSvg(url) });
+    });
 
   return (
     <>
