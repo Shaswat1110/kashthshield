@@ -119,7 +119,7 @@ export default function MapStage(props: Props) {
       else p.onTap(e.lngLat.lng, e.lngLat.lat);
     });
     // On a phone the credits start folded. The (i) button opens them.
-    if (innerWidth <= 860) map.once("load", () => box.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"));
+    if (innerWidth <= 860) map.once("idle", () => box.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"));
     // Resizing stops a running flight, so skip it when nothing changed or the map is hidden.
     const resize = new ResizeObserver(() => {
       const { clientWidth: w, clientHeight: h } = box.current ?? map.getContainer();
