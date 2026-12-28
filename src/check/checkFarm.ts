@@ -1,0 +1,109 @@
+import { buffer, kinks, polygon as turfPolygon } from "@turf/turf";
+import type { Polygon } from "geojson";
+import type { CheckResult, CheckStatus, FarmGeometry } from "../types";
+import type { MapReader } from "./grid";
+import { measure, type CellImage, type Measured } from "./measure";
+
+/** Our starting limits, in hectares. They are engineering choices, not legal limits. */
+export const LIMITS = {
+  forestHa: 0.05,
+  highOverlapHa: 0.2, // about 3 tree-loss pixels
+  smallFarmHa: 0.5,
+  largestFarmHa: 500,
+  edgeMetres: 15, // half a tree-loss pixel
+} as const;
+
+/** Smaller than this is only rounding noise. */
+const TINY_HA = 1e-6;
+
+export const MAP_DATES = "Forest map: 2020. Tree loss: 2001 to 2025. 2026 is not covered.";
+
+/** Applies the three rules to one set of measurements. */
+export function statusOf(m: Measured): CheckStatus {
+  if (m.overlapHa >= LIMITS.highOverlapHa) return "high";
+  if (m.forestHa >= LIMITS.forestHa || m.lossHa > TINY_HA || m.earlyLossHa > TINY_HA) return "review";
+  return "clear";
+}
+
+/** The farm outline moved 15 m inwards. Null when nothing is left. */
+export function shrink(geometry: Polygon): FarmGeometry | null {
+  try {
+    const inner = buffer(geometry, -LIMITS.edgeMetres, { units: "meters" });
+    const g = inner?.geometry;
+    if (!g || g.coordinates.length === 0) return null;
+    const usable = g.type === "Polygon" ? g.coordinates[0]?.length >= 4 : g.coordinates.every((p) => p[0]?.length >= 4);
+    return usable ? g : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Problems with the drawn shape, in plain words. Empty when the shape is fine. */
+export function shapeProblems(geometry: Polygon): string[] {
+  const ring = geometry.coordinates[0] ?? [];
+  if (new Set(ring.map((p) => p.join())).size < 3) return ["Add at least three corners."];
+  if (geometry.coordinates.length > 1) return ["The farm outline can't have holes."];
+  if (kinks(turfPolygon(geometry.coordinates)).features.length > 0) return ["The outline crosses itself. Move a corner."];
+  return [];
+}
+
+const ha = (v: number) => `${v < 0.1 ? v.toFixed(2) : v.toFixed(1)} ha`;
+
+function reasonsFor(m: Measured, status: CheckStatus, edgeOnly: boolean, small: boolean): string[] {
+  const out: string[] = [];
+  if (m.overlapHa > TINY_HA) out.push(`${ha(m.overlapHa)} was forest on the 2020 map and lost trees in 2021 to 2025.`);
+  else if (m.lossHa > TINY_HA) out.push(`${ha(m.lossHa)} lost trees in 2021 to 2025, on land the 2020 map doesn't call forest.`);
+  if (m.forestHa >= LIMITS.forestHa && m.overlapHa <= TINY_HA)
+    out.push(`The 2020 map calls ${ha(m.forestHa)} forest. An orchard or a timber plantation can look the same.`);
+  if (m.earlyLossHa > TINY_HA)
+    out.push(`${ha(m.earlyLossHa)} lost trees before 2021. The map keeps one loss per pixel, so a later cutting there could be missed.`);
+  if (edgeOnly) out.push("Edge only: the main warning goes away 15 m inside the outline, so it may belong to a neighbour.");
+  if (small) out.push("This farm is under 0.5 ha, which is small for these maps.");
+  if (status === "clear") out.push("No forest in 2020 and no recorded tree loss on this land.");
+  return out;
+}
+
+export interface FarmCheck {
+  result: CheckResult;
+  image: CellImage | null;
+}
+
+const EMPTY: Measured = { farmHa: 0, forestHa: 0, lossHa: 0, earlyLossHa: 0, overlapHa: 0 };
+
+export async function checkFarm(geometry: Polygon, maps: MapReader): Promise<FarmCheck> {
+  const full = await measure(geometry, maps);
+  if (!full) {
+    const reasons = ["No data here. Part of this farm is outside our map area."];
+    return { result: { status: "nodata", reasons, edgeOnly: false, ...EMPTY }, image: null };
+  }
+  const m = full.measured;
+  let status = statusOf(m);
+  let edgeOnly = false;
+  const small = m.farmHa < LIMITS.smallFarmHa;
+
+  if (status !== "clear") {
+    const innerGeometry = shrink(geometry);
+    const inner = innerGeometry && (await measure(innerGeometry, maps));
+    if (!inner) status = "review"; // too thin to look past the edge
+    else if (statusOf(inner.measured) === "clear" || (status === "high" && inner.measured.overlapHa <= TINY_HA)) {
+      // The warning exists only in the outer 15 m.
+      status = "review";
+      edgeOnly = true;
+    }
+  }
+  if (small) status = "review";
+  return { result: { status, reasons: reasonsFor(m, status, edgeOnly, small), edgeOnly, ...m }, image: full.image };
+}
+
+/** Fingerprint of an outline. If a corner moves, the old review no longer matches. */
+export function geometryKey(geometry: Polygon): string {
+  return geometry.coordinates[0].map(([x, y]) => `${x.toFixed(6)},${y.toFixed(6)}`).join(" ");
+}
+
+/** A square around a point, used for the quick preview (100 m sides = 1 ha). */
+export function squareAround(lon: number, lat: number, sideMetres: number): Polygon {
+  const dLat = sideMetres / 2 / 111195;
+  const dLon = dLat / Math.cos((lat * Math.PI) / 180);
+  const [w, e, s, n] = [lon - dLon, lon + dLon, lat - dLat, lat + dLat];
+  return { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] };
+}
