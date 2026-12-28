@@ -1,0 +1,82 @@
+# KashthShield
+
+**Know where the wood came from.** KashthShield helps a wood exporter in Saharanpur look into satellite deforestation warnings, and keeps unexplained wood out of a shipment to the European Union (EU).
+
+Built for Hack Uttar Pradesh 2026.
+
+## The problem
+
+The EU's deforestation rules ask for the location of the land where wood was grown, and for proof that forest was not cleared there after 31 December 2020. Saharanpur carvers mostly buy mango, sheesham and other farm-grown wood. Satellite maps can mistake an orchard for a forest, so an honest farm can get a warning. Wood from many farms is also mixed in one workshop, so one unknown log can spoil a whole batch.
+
+## What it does
+
+1. **Check a farm.** Draw a farm, or pick a sample. The browser measures how much of it was forest in 2020, how much lost trees later, and how much is both.
+2. **Review a warning.** Compare dated satellite pictures side by side, add evidence and give a reason. The original warning always stays on the record.
+3. **Track the wood.** Weights are followed from log to finished batch. If unknown wood is milled in, the batch stays blocked.
+4. **Check the shipment.** Only when every source is explained can you download the farm location file (GeoJSON) and make a passport.
+5. **Verify a passport.** The buyer scans a QR code. If one number was changed after signing, the check fails.
+
+Tap **Start demo** in the app for a seven-step tour.
+
+## How the farm check decides
+
+| Result | Rule |
+|---|---|
+| No mapped alert | Less than 0.05 ha of 2020 forest and no recorded tree loss |
+| High-risk overlap | At least 0.2 ha was forest in 2020 **and** lost trees in 2021 to 2025, and some of it is more than 15 m inside the outline |
+| Review required | Everything in between, including farms under 0.5 ha |
+| No data | Any part of the farm is outside the map area |
+
+A person can clear "Review required". Nobody can clear "High-risk overlap" in the app: it needs a field check.
+
+The two maps have different pixel sizes, but one tree-loss pixel covers exactly 3 by 3 forest pixels. So the app cuts the farm outline against every map cell and adds up the exact shared area.
+
+## Run it
+
+You need Node.js 22 or newer.
+
+```bash
+npm install
+npm run dev      # open the address it prints
+npm test         # rules, weights, location file and passport tests
+npm run build
+```
+
+The map files are already in `public/rasters`. To rebuild them, run `scripts/prepare_maps.py` (Python with `rasterio` and `numpy`). `scripts/reference_check.py` works out the expected areas separately in Python, and the tests compare the app with it.
+
+## Code map
+
+| Folder | Job |
+|---|---|
+| `src/check` | Reads the maps, measures a farm and applies the rules |
+| `src/map`, `src/review` | Map, drawing and picture comparison |
+| `src/batches` | Weights, mixing and the shipment gate |
+| `src/export` | EU location file |
+| `src/passport` | Signature check, QR code and drafts |
+| `src/ui` | Screens |
+| `scripts` | Map preparation and passport signing |
+
+There is no server, account or database. Farm outlines stay in the browser. A draft passport link holds its data in the part after `#`, which browsers don't send to the server.
+
+## Limits
+
+- Growers, weights and papers in the app are **sample data**. The satellite maps are real.
+- It covers the Saharanpur area only (77.3 to 77.9° E, 29.8 to 30.4° N).
+- Tree-loss data ends in 2025, and maps can be wrong. "No mapped alert" does not mean "legal" or "approved".
+- Reviewers type their own names, so a review shows who took responsibility, not a verified identity.
+- A signature shows that a passport was not changed. It does not show that the facts are true.
+- The location file follows the EU's published format, but we could not test it inside the EU system.
+- We have not interviewed an exporter yet. The need is based on published statements by the Export Promotion Council for Handicrafts (EPCH).
+
+## Data and libraries
+
+| Source | Use |
+|---|---|
+| [JRC Global Forest Cover 2020, version 4](https://forobs.jrc.ec.europa.eu/GFC) (European Commission) | Forest in 2020 |
+| [Global Forest Change v1.13](https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html), Hansen/UMD/Google/USGS/NASA, CC BY 4.0. Hansen et al., *Science* 342, 2013 | Tree loss, 2001 to 2025 |
+| [Esri World Imagery Wayback](https://livingatlas.arcgis.com/wayback/) | Dated pictures, loaded live with credit and not stored here |
+| [OpenFreeMap](https://openfreemap.org), OpenMapTiles, OpenStreetMap contributors | Street map |
+
+React, TypeScript, Vite, MapLibre GL JS, geotiff.js, Turf, TweetNaCl, qrcode, Vitest and the Anek Latin font (SIL Open Font License).
+
+We used AI coding tools (Claude Code, and Codex for review) to help build and test this project.
