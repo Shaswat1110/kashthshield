@@ -78,6 +78,13 @@ describe("rules", () => {
   it("a clean farm under 0.5 ha goes to review", async () => {
     expect((await checkFarm(square(60), fake(() => 0, () => 0))).result.status).toBe("review");
   });
+  it("a high-risk place stays high when the outline is made small", async () => {
+    expect((await checkFarm(squareAround(77.6046, 30.1669, 60), maps)).result.status).toBe("high");
+  });
+  it("refuses an outline with no area", async () => {
+    const line: Polygon = { type: "Polygon", coordinates: [[[77.6, 30.1], [77.601, 30.1], [77.602, 30.1], [77.6, 30.1]]] };
+    expect((await checkFarm(line, maps)).result.status).toBe("nodata");
+  });
   it("a farm too thin to shrink goes to review", async () => {
     const thin: Polygon = { type: "Polygon", coordinates: [[[77.6, 30.1], [77.61, 30.1], [77.61, 30.1002], [77.6, 30.1002], [77.6, 30.1]]] };
     expect(shrink(thin)).toBeNull();

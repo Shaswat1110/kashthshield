@@ -19,6 +19,8 @@ export interface CheckResult {
   earlyLossHa: number;
   /** Land that is both forest in 2020 and lost in 2021-2025. */
   overlapHa: number;
+  /** Fingerprint of the outline that was checked. The result counts for no other outline. */
+  geometryKey: string;
 }
 
 export type LandUse = "orchard" | "farm" | "timber-plantation" | "natural-forest" | "other";

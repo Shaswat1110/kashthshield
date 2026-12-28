@@ -1,4 +1,4 @@
-import { buffer, kinks, polygon as turfPolygon } from "@turf/turf";
+import { area, buffer, kinks, polygon as turfPolygon } from "@turf/turf";
 import type { Polygon } from "geojson";
 import type { CheckResult, CheckStatus, FarmGeometry } from "../types";
 import type { MapReader } from "./grid";
@@ -9,6 +9,7 @@ export const LIMITS = {
   forestHa: 0.05,
   highOverlapHa: 0.2, // about 3 tree-loss pixels
   smallFarmHa: 0.5,
+  smallestFarmHa: 0.01,
   largestFarmHa: 500,
   edgeMetres: 15, // half a tree-loss pixel
 } as const;
@@ -44,6 +45,9 @@ export function shapeProblems(geometry: Polygon): string[] {
   if (new Set(ring.map((p) => p.join())).size < 3) return ["Add at least three corners."];
   if (geometry.coordinates.length > 1) return ["The farm outline can't have holes."];
   if (kinks(turfPolygon(geometry.coordinates)).features.length > 0) return ["The outline crosses itself. Move a corner."];
+  const size = area(turfPolygon(geometry.coordinates)) / 10_000;
+  if (!(size >= LIMITS.smallestFarmHa)) return ["This outline is too small. Draw at least 100 square metres."];
+  if (size > LIMITS.largestFarmHa) return [`This outline is ${Math.round(size)} ha. Draw one farm of up to ${LIMITS.largestFarmHa} ha.`];
   return [];
 }
 
@@ -59,7 +63,8 @@ function reasonsFor(m: Measured, status: CheckStatus, edgeOnly: boolean, small: 
     out.push(`${ha(m.earlyLossHa)} lost trees before 2021. The map keeps one loss per pixel, so a later cutting there could be missed.`);
   if (edgeOnly) out.push("Edge only: the main warning goes away 15 m inside the outline, so it may belong to a neighbour.");
   if (small) out.push("This farm is under 0.5 ha, which is small for these maps.");
-  if (status === "clear") out.push("No forest in 2020 and no recorded tree loss on this land.");
+  if (status === "clear")
+    out.push(m.forestHa > TINY_HA ? `Only ${ha(m.forestHa)} of forest in 2020, below our 0.05 ha limit, and no recorded tree loss.` : "No forest in 2020 and no recorded tree loss on this land.");
   return out;
 }
 
@@ -71,10 +76,13 @@ export interface FarmCheck {
 const EMPTY: Measured = { farmHa: 0, forestHa: 0, lossHa: 0, earlyLossHa: 0, overlapHa: 0 };
 
 export async function checkFarm(geometry: Polygon, maps: MapReader): Promise<FarmCheck> {
+  const key = geometryKey(geometry);
+  const problems = shapeProblems(geometry);
+  if (problems.length) return { result: { status: "nodata", reasons: problems, edgeOnly: false, ...EMPTY, geometryKey: key }, image: null };
   const full = await measure(geometry, maps);
   if (!full) {
     const reasons = ["No data here. Part of this farm is outside our map area."];
-    return { result: { status: "nodata", reasons, edgeOnly: false, ...EMPTY }, image: null };
+    return { result: { status: "nodata", reasons, edgeOnly: false, ...EMPTY, geometryKey: key }, image: null };
   }
   const m = full.measured;
   let status = statusOf(m);
@@ -91,13 +99,14 @@ export async function checkFarm(geometry: Polygon, maps: MapReader): Promise<Far
       edgeOnly = true;
     }
   }
-  if (small) status = "review";
-  return { result: { status, reasons: reasonsFor(m, status, edgeOnly, small), edgeOnly, ...m }, image: full.image };
+  // A small farm is never "clear", but it stays "high" so nobody can shrink a warning away.
+  if (small && status === "clear") status = "review";
+  return { result: { status, reasons: reasonsFor(m, status, edgeOnly, small), edgeOnly, ...m, geometryKey: key }, image: full.image };
 }
 
 /** Fingerprint of an outline. If a corner moves, the old review no longer matches. */
 export function geometryKey(geometry: Polygon): string {
-  return geometry.coordinates[0].map(([x, y]) => `${x.toFixed(6)},${y.toFixed(6)}`).join(" ");
+  return geometry.coordinates[0].map(([x, y]) => `${x},${y}`).join(" ");
 }
 
 /** A square around a point, used for the quick preview (100 m sides = 1 ha). */
