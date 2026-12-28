@@ -138,7 +138,7 @@ describe("farm clearance", () => {
   };
   const farm = (status: CheckStatus | null, r: Review | null = null): Farm => ({
     id: "f", name: "F", producer: "P", geometry: { type: "Polygon", coordinates: [] }, review: r, sample: false,
-    check: status && { status, reasons: [], edgeOnly: false, farmHa: 1, forestHa: 0, lossHa: 0, earlyLossHa: 0, overlapHa: 0 },
+    check: status && { status, reasons: [], edgeOnly: false, farmHa: 1, forestHa: 0, lossHa: 0, earlyLossHa: 0, overlapHa: 0, geometryKey: "outline-1" },
   });
   it("clears a farm without alerts, and blocks an unchecked one", () => {
     expect(farmClearance(farm("clear"), "outline-1")).toBe("clear");
@@ -150,6 +150,9 @@ describe("farm clearance", () => {
   });
   it("keeps wood blocked when the reviewer decides to hold it", () => {
     expect(farmClearance(farm("review", { ...review, decision: "hold" }), "outline-1")).toBe("blocked");
+  });
+  it("ignores a clear result that belongs to another outline", () => {
+    expect(farmClearance(farm("clear"), "outline-2")).toBe("blocked");
   });
   it("ignores a review of an older outline", () => {
     expect(farmClearance(farm("review", review), "outline-2")).toBe("blocked");
@@ -163,6 +166,13 @@ describe("farm clearance", () => {
 });
 
 describe("shipment gate", () => {
+  it("blocks a history that was changed so its weights no longer add up", () => {
+    const l = addToShipment(mill(logs(), "M", { A: 80, X: 20 }), "M", 100);
+    const step = l.processes["p-M"];
+    const hidden = { ...l, processes: { "p-M": { ...step, inputs: step.inputs.filter((i) => i.lotId !== "X") } } };
+    expect(gate(hidden, allClear).open).toBe(false);
+    expect(gate({ ...l, shipment: [{ lotId: "A", kg: 500 }] }, allClear).open).toBe(false);
+  });
   it("is closed for an empty shipment", () => {
     expect(gate(logs(), allClear)).toMatchObject({ open: false, netKg: 0, farmIds: [] });
   });

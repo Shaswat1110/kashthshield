@@ -1,4 +1,4 @@
-import type { Farm, FarmClearance, Ledger, Lot, SourceLot } from "../types";
+import type { Farm, FarmClearance, Ledger, Lot, Process, SourceLot } from "../types";
 
 /** A rule was broken. The message is shown to the user as it is. */
 export class LedgerError extends Error {
@@ -125,6 +125,13 @@ export function removeSource(ledger: Ledger, lotId: string): Ledger {
   return { ...ledger, lots, shipment: ledger.shipment.filter((s) => s.lotId !== lotId) };
 }
 
+/** False when a stored step makes more wood than went in, or uses more of a lot than there was. */
+function weightsAddUp(ledger: Ledger, { inputs, outputs, wasteKg }: Process): boolean {
+  const made = outputs.map((id) => ledger.lots[id]);
+  if (made.some((lot) => !lot) || inputs.some(({ lotId, kg }) => !(kg > 0) || !ledger.lots[lotId] || remainingKg(ledger, lotId) < -ROUNDING_KG)) return false;
+  return wasteKg >= 0 && Math.abs(sum(made) + wasteKg - sum(inputs)) <= BALANCE_KG + ROUNDING_KG;
+}
+
 /** Walks back to the raw wood. `broken` means a record is missing or a lot leads back to itself. */
 function trace(ledger: Ledger, lotId: string): { sources: SourceLot[]; broken: boolean } {
   const sources: SourceLot[] = [];
@@ -140,9 +147,10 @@ function trace(ledger: Ledger, lotId: string): { sources: SourceLot[]; broken: b
     const lot = Object.hasOwn(ledger.lots, id) ? ledger.lots[id] : undefined;
     if (lot?.type === "source") sources.push(lot);
     else {
-      const inputs = lot && ledger.processes[lot.processId]?.inputs;
-      if (inputs?.length) inputs.forEach((i) => visit(i.lotId));
-      else broken = true;
+      const process = lot && ledger.processes[lot.processId];
+      const inputs = process?.inputs;
+      if (!process || !inputs?.length || !process.outputs.includes(id) || !weightsAddUp(ledger, process)) broken = true;
+      inputs?.forEach((i) => visit(i.lotId));
     }
     state.set(id, "done");
   };
@@ -160,9 +168,10 @@ export function sourcesOf(ledger: Ledger, lotId: string): SourceLot[] {
 /** A review counts only for a "review" result and for the exact outline that was reviewed. */
 export function farmClearance(farm: Farm, geometryKey: string): FarmClearance {
   const { check, review } = farm;
-  if (check?.status === "clear") return "clear";
+  if (check?.geometryKey !== geometryKey) return "blocked";
+  if (check.status === "clear") return "clear";
   const complete = review && [review.evidence, review.reason, review.reviewer].every((text) => text?.trim());
-  if (check?.status === "review" && complete && review.decision === "accept" && review.geometryKey === geometryKey) return "reviewed";
+  if (check.status === "review" && complete && review.decision === "accept" && review.geometryKey === geometryKey) return "reviewed";
   return "blocked";
 }
 
@@ -192,6 +201,8 @@ export function gate(ledger: Ledger, clearanceOf: ClearanceOf): Gate {
     const status = lotStatus(ledger, lotId, clearanceOf);
     return { lotId, kg, ...status, fixable: status.clearance === "blocked" && ledger.lots[lotId]?.type === "source" };
   });
+  if (ledger.shipment.some(({ lotId, kg }) => !(kg > 0) || !ledger.lots[lotId] || remainingKg(ledger, lotId) < -ROUNDING_KG))
+    return { open: false, reason: "The weights in this shipment do not add up. Take the batches out and add them again.", items, netKg: sum(items), farmIds: [] };
   const farmIds = items.flatMap((i) => trace(ledger, i.lotId).sources).flatMap((s) => s.farmId ?? []);
   const blocked = items.filter((i) => i.clearance === "blocked");
   const names = (list: GateItem[]) => list.map((i) => `"${ledger.lots[i.lotId]?.name ?? i.lotId}"`).join(", ");
@@ -206,7 +217,7 @@ export function gate(ledger: Ledger, clearanceOf: ClearanceOf): Gate {
   }
   return {
     open: reasons.length === 0,
-    reason: reasons.join(" ") || "Every batch comes from cleared farms.",
+    reason: reasons.join(" ") || "Every source is cleared or reviewed.",
     items,
     netKg: sum(items),
     farmIds: [...new Set(farmIds)],
