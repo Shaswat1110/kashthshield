@@ -59,5 +59,5 @@ The tree-loss map agreed with the label on **28 of 35** spots. Without the "low"
 ## Rules, fixed before the first run
 
 - The map calls a spot forest when forest covers at least half of it.
-- The map shows later loss when it covers at least 0.05 ha, the same limit the app uses.
+- The map shows later loss when it covers at least 0.05 ha. The app itself is stricter: any recorded loss needs a review.
 - All labels are in [data/labels.csv](../data/labels.csv). `npm test` works the numbers out again and fails if this page is out of date.

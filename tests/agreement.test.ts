@@ -8,7 +8,7 @@ import { mapsFromBuffers } from "../src/check/maps";
  * The rules below were fixed before the first run:
  * - each spot is a 1 ha square
  * - the map calls a spot forest when forest covers at least half of it, because a label names the main land use
- * - the map shows later loss when it covers at least 0.05 ha, the same limit the app uses
+ * - the map shows later loss when it covers at least 0.05 ha (the app itself is stricter: any recorded loss needs a review)
  * - "mixed" and "unsure" labels are listed but not scored
  */
 const FOREST_SHARE = 0.5;
@@ -96,7 +96,7 @@ ${wrong.map((r) => `| ${r.id} | ${r.latitude}, ${r.longitude} | ${land[r.land_in
 ## Rules, fixed before the first run
 
 - The map calls a spot forest when forest covers at least half of it.
-- The map shows later loss when it covers at least 0.05 ha, the same limit the app uses.
+- The map shows later loss when it covers at least 0.05 ha. The app itself is stricter: any recorded loss needs a review.
 - All labels are in [data/labels.csv](../data/labels.csv). \`npm test\` works the numbers out again and fails if this page is out of date.
 `;
   await expect(text).toMatchFileSnapshot("../docs/results.md");

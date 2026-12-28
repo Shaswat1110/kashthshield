@@ -114,7 +114,7 @@ export function ReviewForm({ farm, onSave, onCancel }: { farm: Farm; onSave: (d:
       <div className="actions">
         <button type="submit" className="primary">Save review</button>
         <button type="button" onClick={onCancel}>Cancel</button>
-        <button type="button" className="link" onClick={example}>Fill in the sample answer</button>
+        {farm.sample && <button type="button" className="link" onClick={example}>Fill in the sample answer</button>}
       </div>
       <p className="quiet">The satellite warning stays on the record after you save.</p>
     </form>

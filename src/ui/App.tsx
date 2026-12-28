@@ -1,10 +1,10 @@
 import type { Polygon, Position } from "geojson";
-import { area, polygon } from "@turf/turf";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LedgerError, farmClearance, gate as checkGate } from "../batches/ledger";
-import { LIMITS, checkFarm, geometryKey, shapeProblems, squareAround } from "../check/checkFarm";
+import { LedgerError, gate as checkGate } from "../batches/ledger";
+import { checkFarm, geometryKey, shapeProblems, squareAround } from "../check/checkFarm";
 import { loadMaps } from "../check/maps";
 import type { CellImage } from "../check/measure";
+import { clearanceIn } from "../export/shipment";
 import { SHOW_ESRI_PICTURES } from "../map/basemaps";
 import { CELL_COLOURS } from "../map/cellPicture";
 import MapStage, { type Layers } from "../map/MapStage";
@@ -50,6 +50,10 @@ export default function App() {
   const [layers, setLayers] = useState<Layers>({ forest: true, loss: true, satellite: false });
   const [demo, setDemo] = useState<number | null>(null);
   const [message, setMessage] = useState("");
+  const [mapsFailed, setMapsFailed] = useState(false);
+  const beforeDemo = useRef<{ farms: Farm[]; ledger: Ledger } | null>(null);
+  const farmsNow = useRef(farms);
+  farmsNow.current = farms;
   const pictureDates = useRef<PictureDates>({});
   const previewRun = useRef(0);
   const panel = useRef<HTMLDivElement>(null);
@@ -59,29 +63,28 @@ export default function App() {
 
   // Check every farm that has no result yet. A result is dropped if the outline changed meanwhile.
   useEffect(() => {
+    if (mapsFailed) return;
     for (const farm of farms.filter((f) => !f.check)) {
       const key = geometryKey(farm.geometry);
       loadMaps()
         .then((maps) => checkFarm(farm.geometry, maps))
         .then(({ result, image }) => {
+          const now = farmsNow.current.find((f) => f.id === farm.id);
+          if (!now || geometryKey(now.geometry) !== key) return; // the outline changed while we were checking
           setCells((c) => ({ ...c, [farm.id]: image }));
           setFarms((all) => all.map((f) => (f.id === farm.id && !f.check && geometryKey(f.geometry) === key ? { ...f, check: result } : f)));
         })
-        .catch(fail);
+        .catch(() => setMapsFailed(true));
     }
-  }, [farms]);
+  }, [farms, mapsFailed]);
 
   useEffect(() => {
     panel.current?.scrollTo({ top: 0 });
   }, [view, selectedId, reviewing]);
 
-  const clearanceOf = useCallback(
-    (id: string) => {
-      const farm = farms.find((f) => f.id === id);
-      return farm ? farmClearance(farm, geometryKey(farm.geometry)) : "blocked";
-    },
-    [farms],
-  );
+  const clearanceOf = useMemo(() => clearanceIn(farms), [farms]);
+  // Once wood has come from a farm, its outline is fixed. Otherwise the wood's origin could be rewritten.
+  const locked = Object.values(ledger.lots).some((l) => l.type === "source" && l.farmId === selectedId);
   const gate = useMemo(() => checkGate(ledger, clearanceOf), [ledger, clearanceOf]);
 
   const change = (next: (l: Ledger) => Ledger) => {
@@ -135,7 +138,7 @@ export default function App() {
   const finishDrawing = () => {
     if (!drawing) return;
     const geometry: Polygon = { type: "Polygon", coordinates: [[...drawing, drawing[0]]] };
-    const problem = shapeError(geometry);
+    const problem = shapeProblems(geometry)[0];
     if (problem) return setMessage(problem);
     const id = crypto.randomUUID();
     const number = farms.filter((f) => !f.sample).length + 1;
@@ -144,7 +147,7 @@ export default function App() {
     pick(id);
   };
   const moveCorner = (geometry: Polygon) => {
-    const problem = shapeError(geometry);
+    const problem = shapeProblems(geometry)[0];
     if (problem) {
       setMessage(problem);
       setFarms([...farms.map((f) => (f.id === selectedId ? { ...f } : f))]); // put the corner back
@@ -170,7 +173,17 @@ export default function App() {
   const goTo = (step: number | null) => {
     setDemo(step);
     setDrawing(null);
-    if (step === null) return;
+    if (step === null) {
+      // Bring back the user's own work.
+      if (beforeDemo.current) {
+        setFarms(beforeDemo.current.farms);
+        setLedger(beforeDemo.current.ledger);
+        beforeDemo.current = null;
+        pick(null);
+      }
+      return;
+    }
+    beforeDemo.current ??= { farms, ledger };
     const s = DEMO[step];
     // Sample places go back to their first state. Farms drawn by the user stay.
     const fresh = sampleFarms().map((f) => ({
@@ -246,6 +259,12 @@ export default function App() {
               </div>
             </section>
           )}
+          {mapsFailed && (
+            <div className="banner problem" role="alert">
+              <p>The satellite maps didn't load. Check your connection.</p>
+              <button type="button" onClick={() => setMapsFailed(false)}>Try again</button>
+            </div>
+          )}
           {message && <p className="problem banner" role="alert">{message}</p>}
 
           {view === "farms" && drawing && (
@@ -286,8 +305,9 @@ export default function App() {
               {selected.check?.status === "high" && <p className="gate shut"><strong>Blocked</strong> A review can't clear this land. It needs a field check, which is outside this app.</p>}
               <div className="actions">
                 {selected.check?.status === "review" && <button type="button" className="primary" onClick={() => setReviewing(true)}>{selected.review ? "Change the review" : "Review this warning"}</button>}
-                <button type="button" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Finish editing" : "Edit outline"}</button>
+                {!locked && <button type="button" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? "Finish editing" : "Edit outline"}</button>}
               </div>
+              {locked && <p className="quiet">Wood is recorded from this farm, so its outline is fixed.</p>}
               {editing && <p className="quiet">Drag a corner on the map. The farm is checked again each time.</p>}
             </>
           ))}
@@ -313,16 +333,9 @@ export default function App() {
           )}
 
           {view === "wood" && <WoodPanel farms={farms} ledger={ledger} clearanceOf={clearanceOf} change={change} />}
-          {view === "shipment" && <ShipmentPanel farms={farms} ledger={ledger} gate={gate} product={SAMPLE_PRODUCT} clearanceOf={clearanceOf} change={change} />}
+          {view === "shipment" && <ShipmentPanel farms={farms} ledger={ledger} gate={gate} product={SAMPLE_PRODUCT} change={change} />}
         </div>
       </aside>
     </div>
   );
-}
-
-function shapeError(geometry: Polygon): string | null {
-  const problem = shapeProblems(geometry)[0];
-  if (problem) return problem;
-  const ha = area(polygon(geometry.coordinates)) / 10000;
-  return ha > LIMITS.largestFarmHa ? `This outline is ${Math.round(ha)} ha. Draw one farm of up to ${LIMITS.largestFarmHa} ha.` : null;
 }

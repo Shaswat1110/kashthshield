@@ -67,13 +67,21 @@ export default function ReviewStage({ farm, knownDates, onDates }: Props) {
 
   useEffect(() => {
     if (!SHOW_ESRI_PICTURES) return;
-    const a = pictureMap(left.current!, RELEASES.before, farm.geometry);
-    const b = pictureMap(right.current!, RELEASES[after], farm.geometry);
+    let a: MapLibreMap | undefined;
+    let b: MapLibreMap;
+    try {
+      a = pictureMap(left.current!, RELEASES.before, farm.geometry);
+      b = pictureMap(right.current!, RELEASES[after], farm.geometry);
+    } catch {
+      a?.remove();
+      setFailed(true); // no WebGL: the Wayback link below still works
+      return;
+    }
     link(a, b);
     a.on("error", () => setFailed(true));
     b.on("error", () => setFailed(true));
     return () => {
-      a.remove();
+      a?.remove();
       b.remove();
     };
   }, [farm.geometry, after]);
@@ -86,6 +94,7 @@ export default function ReviewStage({ farm, knownDates, onDates }: Props) {
       onDates({ before: before ?? undefined, after: later ?? undefined });
     };
     setDates({});
+    onDates({}); // never keep the dates of another farm or picture
     if (knownDates) save(knownDates.before, knownDates[after]);
     else Promise.all([captureDate(RELEASES.before, lon, lat), captureDate(RELEASES[after], lon, lat)]).then(([x, y]) => save(x, y));
     return () => {
@@ -124,7 +133,7 @@ export default function ReviewStage({ farm, knownDates, onDates }: Props) {
           <button type="button" aria-pressed={after === "latest"} onClick={() => setAfter("latest")}>Newest</button>
         </div>
         <p>
-          {failed ? "Some pictures didn't load. " : ""}
+          {failed ? "Some pictures didn't load. Use the Wayback link to see this place. " : ""}
           {PICTURE_CREDIT}. <a href={waybackLink(lon, lat)} target="_blank" rel="noreferrer">Open in Esri Wayback</a>
         </p>
       </div>

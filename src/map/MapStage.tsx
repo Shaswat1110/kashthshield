@@ -80,9 +80,12 @@ export default function MapStage(props: Props) {
   const latest = useRef(props);
   latest.current = props;
   const [ready, setReady] = useState(0);
+  const [broken, setBroken] = useState(false);
 
   useEffect(() => {
-    const map = new maplibregl.Map({
+    let map: MapLibreMap;
+    try {
+      map = new maplibregl.Map({
       container: box.current!,
       style: STREET_STYLE,
       bounds: [BOUNDS.west, BOUNDS.south, BOUNDS.east, BOUNDS.north],
@@ -91,7 +94,11 @@ export default function MapStage(props: Props) {
       dragRotate: false,
       pitchWithRotate: false,
       attributionControl: { compact: true, customAttribution: "Forest: EC JRC GFC2020 V4 | Tree loss: Hansen/UMD/Google/USGS/NASA" },
-    });
+      });
+    } catch {
+      setBroken(true); // no WebGL: the farm checks still work without the map
+      return;
+    }
     mapRef.current = map;
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -205,6 +212,8 @@ export default function MapStage(props: Props) {
     return () => markers.forEach((m) => m.remove());
   }, [editing, selected]);
 
+  if (broken)
+    return <p className="map no-map">This browser can't draw the map. The sample farms, wood and shipment steps still work.</p>;
   return <div ref={box} className="map" role="region" aria-label="Map of the Saharanpur area" data-ready={ready > 0} />;
 }
 

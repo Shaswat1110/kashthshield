@@ -16,7 +16,11 @@ export default function PassportPage({ id }: { id: string }) {
 
   useEffect(() => {
     if (isDraft) return;
-    loadPassport(id).then(setOriginal, (e: Error) => setError(e.message));
+    loadPassport(id).then((file) => {
+      const signedId = verifyPassport(file).payload?.id;
+      if (signedId && signedId !== id) setError("This link opened a different passport. Ask the sender for the right one.");
+      else setOriginal(file);
+    }, (e: Error) => setError(e.message));
     qrSvg(passportUrl(siteAddress(), id)).then(setQr, () => setQr(""));
   }, [id, isDraft]);
 

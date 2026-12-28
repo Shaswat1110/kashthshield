@@ -1,5 +1,7 @@
 # KashthShield
 
+**[Open the live app](https://shaswat1110.github.io/kashthshield/)**
+
 **Know where the wood came from.** KashthShield helps a wood exporter in Saharanpur look into satellite deforestation warnings, and keeps unexplained wood out of a shipment to the European Union (EU).
 
 Built for Hack Uttar Pradesh 2026.
@@ -27,7 +29,7 @@ Tap **Start demo** in the app for a seven-step tour.
 | Review required | Everything in between, including farms under 0.5 ha |
 | No data | Any part of the farm is outside the map area |
 
-A person can clear "Review required". Nobody can clear "High-risk overlap" in the app: it needs a field check.
+A person can clear "Review required". Nobody can clear "High-risk overlap" in the app: it needs a field check. A review and a result count only for the exact outline that was checked, and once wood is recorded from a farm its outline is fixed.
 
 The two maps have different pixel sizes, but one tree-loss pixel covers exactly 3 by 3 forest pixels. So the app cuts the farm outline against every map cell and adds up the exact shared area.
 
@@ -51,7 +53,7 @@ The map files are already in `public/rasters`. To rebuild them, run `scripts/pre
 | `src/check` | Reads the maps, measures a farm and applies the rules |
 | `src/map`, `src/review` | Map, drawing and picture comparison |
 | `src/batches` | Weights, mixing and the shipment gate |
-| `src/export` | EU location file |
+| `src/export` | EU location file. Checks the shipment gate again before every export |
 | `src/passport` | Signature check, QR code and drafts |
 | `src/ui` | Screens |
 | `scripts` | Map preparation and passport signing |
