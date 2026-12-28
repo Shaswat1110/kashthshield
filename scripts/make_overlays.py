@@ -30,4 +30,4 @@ def save(name, mask, colour):
 
 (ROOT / "public/overlays").mkdir(exist_ok=True)
 save("forest.png", share, (31, 122, 77))
-save("loss.png", late, (214, 40, 57))
+save("loss.png", late, (214, 110, 10))
