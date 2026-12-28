@@ -11,6 +11,7 @@ import MapStage, { type Layers } from "../map/MapStage";
 import ReviewStage, { type PictureDates } from "../review/ReviewStage";
 import { KNOWN_PICTURE_DATES, SAMPLE_PRODUCT, sampleFarms, sampleLedger } from "../sample";
 import type { CheckResult, Farm, Ledger, Review } from "../types";
+import { BASE } from "../site";
 import ChainStage from "./ChainStage";
 import { DEMO } from "./demo";
 import { CheckDetails, ReviewForm, ReviewNote, StatusMark } from "./FarmPanel";
@@ -191,7 +192,7 @@ export default function App() {
   return (
     <div className={`app view-${view}`}>
       <header>
-        <img src="/icon.svg" alt="" width="34" height="34" />
+        <img src={`${BASE}icon.svg`} alt="" width="34" height="34" />
         <div>
           <h1>KashthShield</h1>
           <p>Know where the wood came from</p>

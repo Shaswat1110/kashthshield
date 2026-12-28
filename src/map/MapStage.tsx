@@ -6,6 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { BOUNDS } from "../check/grid";
 import type { CellImage } from "../check/measure";
+import { BASE } from "../site";
 import type { Farm } from "../types";
 import { AREA_CORNERS, PICTURE_CREDIT, PLAIN_STYLE, RELEASES, SHOW_ESRI_PICTURES, STREET_STYLE, pictureTiles } from "./basemaps";
 import { cellPicture } from "./cellPicture";
@@ -50,7 +51,7 @@ function addLayers(map: MapLibreMap) {
     map.addLayer({ id: "satellite", type: "raster", source: "satellite", layout: { visibility: "none" } });
   }
   for (const name of ["forest", "loss"] as const) {
-    map.addSource(name, { type: "image", url: `/overlays/${name}.png`, coordinates: AREA_CORNERS });
+    map.addSource(name, { type: "image", url: `${BASE}overlays/${name}.png`, coordinates: AREA_CORNERS });
     map.addLayer({
       id: name,
       type: "raster",

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { decodeDraft, loadPassport, passportUrl, qrSvg, tamper, verifyPassport } from "../passport/passport";
+import { BASE, siteAddress } from "../site";
 import type { PassportPayload, SignedPassport } from "../types";
 import { STATUS_WORDS, formatDate, formatHa, formatKg } from "./words";
 
@@ -16,7 +17,7 @@ export default function PassportPage({ id }: { id: string }) {
   useEffect(() => {
     if (isDraft) return;
     loadPassport(id).then(setOriginal, (e: Error) => setError(e.message));
-    qrSvg(passportUrl(location.origin, id)).then(setQr, () => setQr(""));
+    qrSvg(passportUrl(siteAddress(), id)).then(setQr, () => setQr(""));
   }, [id, isDraft]);
 
   const file = original && (changed ? tamper(original) : original);
@@ -27,7 +28,7 @@ export default function PassportPage({ id }: { id: string }) {
 
   return (
     <main className="passport">
-      <a className="brand-line" href="/"><img src="/icon.svg" alt="" width="28" height="28" /> KashthShield</a>
+      <a className="brand-line" href={BASE}><img src={`${BASE}icon.svg`} alt="" width="28" height="28" /> KashthShield</a>
       <h1>Wood passport</h1>
       {error && <div className="gate shut" role="alert"><strong>Passport not shown</strong><p>{error}</p></div>}
       {!error && !draft && !file && <p>Loading the passport.</p>}

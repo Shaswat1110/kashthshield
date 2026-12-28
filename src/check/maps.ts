@@ -1,3 +1,4 @@
+import { BASE } from "../site";
 import { fromArrayBuffer, type GeoTIFFImage } from "geotiff";
 import { LOSS_RATIO, type MapReader } from "./grid";
 
@@ -24,7 +25,7 @@ let shared: Promise<MapReader> | null = null;
 export function loadMaps(): Promise<MapReader> {
   shared ??= (async () => {
     const files = await Promise.all(
-      ["/rasters/forest_gfc2020_v4.tif", "/rasters/loss_hansen_v1_13.tif"].map(async (url) => {
+      ["rasters/forest_gfc2020_v4.tif", "rasters/loss_hansen_v1_13.tif"].map((file) => BASE + file).map(async (url) => {
         const response = await fetch(url);
         if (!response.ok) throw new Error("The satellite maps didn't load. Check your connection and try again.");
         return response.arrayBuffer();

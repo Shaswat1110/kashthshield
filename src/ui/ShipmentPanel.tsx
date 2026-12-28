@@ -3,6 +3,7 @@ import { removeFromShipment, type Gate } from "../batches/ledger";
 import { buildLocationFile, locationFileText } from "../export/geojson";
 import { centreOf } from "../map/MapStage";
 import { draftUrl, qrSvg } from "../passport/passport";
+import { BASE, siteAddress } from "../site";
 import type { Farm, FarmClearance, Ledger, PassportPayload, Product } from "../types";
 import { CLEARANCE_WORDS, formatKg } from "./words";
 
@@ -56,7 +57,7 @@ export default function ShipmentPanel({ farms, ledger, gate, product, clearanceO
       maps: { forest: "JRC GFC2020 V4", loss: "Hansen GFC v1.13 (2001-2025)" },
     };
     try {
-      const url = draftUrl(location.origin, payload);
+      const url = draftUrl(siteAddress(), payload);
       setDraft({ url, svg: await qrSvg(url) });
     } catch (e) {
       setError(e instanceof Error ? e.message : "The passport couldn't be made.");
@@ -104,8 +105,8 @@ export default function ShipmentPanel({ farms, ledger, gate, product, clearanceO
         <h3>Signed sample passports</h3>
         <p>We signed these before the demo. Open one and change a number to see the check fail.</p>
         <div className="actions">
-          <a className="button" href="/p/sample-reviewed" target="_blank" rel="noreferrer">Open sample with a review</a>
-          <a className="button" href="/p/sample-clean" target="_blank" rel="noreferrer">Open clean sample</a>
+          <a className="button" href={`${BASE}p/sample-reviewed`} target="_blank" rel="noreferrer">Open sample with a review</a>
+          <a className="button" href={`${BASE}p/sample-clean`} target="_blank" rel="noreferrer">Open clean sample</a>
         </div>
       </section>
     </>

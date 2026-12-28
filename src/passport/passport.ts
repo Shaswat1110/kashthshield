@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
 import nacl from "tweetnacl";
+import { BASE } from "../site";
 import type { PassportFarm, PassportPayload, SignedPassport } from "../types";
 import { KEY_ID, PUBLIC_KEY } from "./publicKey";
 
@@ -73,7 +74,7 @@ export async function loadPassport(id: string): Promise<SignedPassport> {
   let response: Response;
   let text: string;
   try {
-    response = await fetch(`/passports/${id}.json`);
+    response = await fetch(`${BASE}passports/${id}.json`);
     text = await response.text();
   } catch {
     throw new Error("Could not load the passport. Check your internet connection and try again.");
@@ -151,10 +152,10 @@ export function decodeDraft(text: string): PassportPayload | null {
 
 // ---------- Links and QR codes ----------
 
-export const passportUrl = (origin: string, id: string) => `${origin}/p/${id}`;
+export const passportUrl = (site: string, id: string) => `${site}/p/${id}`;
 
 /** The part after # stays in the browser: it is never sent to a server. */
-export const draftUrl = (origin: string, payload: PassportPayload) => `${origin}/p/draft#draft=${encodeDraft(payload)}`;
+export const draftUrl = (site: string, payload: PassportPayload) => `${site}/p/draft#draft=${encodeDraft(payload)}`;
 
 export const qrSvg = (text: string): Promise<string> =>
   QRCode.toString(text, { type: "svg", errorCorrectionLevel: "M", margin: 2 });
