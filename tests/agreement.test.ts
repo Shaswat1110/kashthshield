@@ -28,7 +28,7 @@ it("writes the agreement results that are in docs/results.md", async () => {
   const spots = lines.map((l) => Object.fromEntries(cells(l).map((v, i) => [names[i], v])) as Record<string, string>);
   const maps = await mapsFromBuffers(file("../public/rasters/forest_gfc2020_v4.tif"), file("../public/rasters/loss_hansen_v1_13.tif"));
 
-  const rows = [];
+  const rows: Record<string, any>[] = [];
   for (const s of spots) {
     const { result } = await checkFarm(squareAround(Number(s.longitude), Number(s.latitude), 100), maps);
     rows.push({ ...s, mapForest: result.forestHa / result.farmHa >= FOREST_SHARE, mapLoss: result.lossHa >= LOSS_HA, forestHa: result.forestHa, lossHa: result.lossHa } as Record<string, any>);
