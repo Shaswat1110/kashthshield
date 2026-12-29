@@ -1,86 +1,111 @@
 import { useEffect, useState } from "react";
 import { decodeDraft, loadPassport, passportUrl, qrSvg, tamper, verifyPassport } from "../passport/passport";
 import { BASE, siteAddress } from "../site";
-import type { PassportPayload, SignedPassport } from "../types";
-import { STATUS_WORDS, formatDate, formatHa, formatKg } from "./words";
+import type { PassportFarm, PassportPayload, SignedPassport } from "../types";
+import { Icon } from "./bits";
+import { DEMO } from "./demo";
+import PlaceMap from "./PlaceMap";
+import { PRODUCTS } from "./store";
+import { formatAcres, formatDate, formatHa, formatKg } from "./words";
 
 const parse = (file: SignedPassport): PassportPayload => JSON.parse(file.payload);
+
+function FarmCard({ farm }: { farm: PassportFarm }) {
+  const [open, setOpen] = useState(false);
+  const warned = farm.satelliteResult === "review";
+  return (
+    <li className="lot">
+      <div className="lot-head"><strong>{farm.name}</strong><span className={`mark mark-${warned ? "reviewed" : "clear"}`}><Icon name="check" size={15} />{warned ? "Reviewed" : "No warning"}</span></div>
+      <p>{farm.producer}, {formatHa(farm.areaHa)} ({formatAcres(farm.areaHa)})</p>
+      {warned && <p className="small">The satellite map marked this land as forest. A person checked it. {farm.reviewReason ?? "Ask the seller for the reason."}</p>}
+      <div className="actions"><button type="button" className="soft" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="map" />{open ? "Hide the map" : "Show on map"}</button></div>
+      {open && <PlaceMap lat={farm.lat} lon={farm.lon} name={farm.name} />}
+    </li>
+  );
+}
 
 export default function PassportPage({ id }: { id: string }) {
   const isDraft = id === "draft";
   const [original, setOriginal] = useState<SignedPassport | null>(null);
   const [changed, setChanged] = useState(false);
   const [draft] = useState(() => (isDraft ? decodeDraft(location.hash.replace(/^#draft=/, "")) : null));
-  const [error, setError] = useState(isDraft && !draft ? "This draft link is damaged or incomplete. Ask the sender for a new one." : "");
+  const [error, setError] = useState(isDraft && !draft ? "This link is damaged or incomplete. Ask the sender for a new one." : "");
   const [qr, setQr] = useState("");
 
   useEffect(() => {
-    if (isDraft) return;
+    if (isDraft) {
+      if (draft) qrSvg(location.href).then(setQr, () => setQr(""));
+      return;
+    }
     loadPassport(id).then((file) => {
       const signedId = verifyPassport(file).payload?.id;
       if (signedId && signedId !== id) setError("This link opened a different passport. Ask the sender for the right one.");
       else setOriginal(file);
     }, (e: Error) => setError(e.message));
     qrSvg(passportUrl(siteAddress(), id)).then(setQr, () => setQr(""));
-  }, [id, isDraft]);
+  }, [id, isDraft, draft]);
 
   const file = original && (changed ? tamper(original) : original);
   const check = file && verifyPassport(file);
   // Facts are shown only if the signature was good before the demo button was pressed.
   const trusted = original && verifyPassport(original).ok;
   const passport = draft ?? (file && trusted ? parse(file) : null);
+  const realKg = original && trusted ? parse(original).netKg : 0;
+  const home = `${BASE}${passport?.sample ? `#demo=${DEMO.length}` : isDraft ? "#shipment" : ""}`;
+  const kind = PRODUCTS.find(([code]) => code === passport?.product.hsCode)?.[1];
 
   return (
     <main className="passport">
-      <a className="brand-line" href={BASE}><img src={`${BASE}icon.svg`} alt="" width="28" height="28" /> KashthShield</a>
+      <div className="passport-top">
+        <a className="button round-text" href={home}><Icon name="back" />Back to the app</a>
+        <span className="brand-line"><img src={`${BASE}icon.svg`} alt="" width="28" height="28" /> KashthShield</span>
+      </div>
       <h1>Wood passport</h1>
-      {error && <div className="gate shut" role="alert"><strong>Passport not shown</strong><p>{error}</p></div>}
+      {error && <div className="gate shut" role="alert"><div><strong>Can't show this passport</strong><p>{error}</p></div></div>}
       {!error && !draft && !file && <p>Loading the passport.</p>}
-      {draft && <div className="gate draft"><strong>Unsigned draft</strong><p>Anyone can make or change a draft like this. Don't rely on it.</p></div>}
+      {draft && <div className="gate draft"><div><strong>Not signed</strong><p>Anyone could have changed it. Ask the seller for a signed one.</p></div><Icon name="alert" size={40} /></div>}
       {check && (
-        <div className={`gate ${check.ok ? "open" : "shut"}`} role="status">
-          <strong>{check.ok ? "This passport was not changed" : "This passport was changed"}</strong>
-          <p>{check.message}</p>
+        <div key={String(check.ok)} className={`gate ${check.ok ? "open" : "shut"}`} role="status">
+          <div>
+            <strong>{check.ok ? "Verified" : changed ? "Caught! It was changed" : "Not verified"}</strong>
+            <p>{check.ok ? "Nothing was changed after it was signed." : changed ? "The signature doesn't match any more." : check.message}</p>
+          </div>
+          <span className="stamp" aria-hidden="true"><Icon name={check.ok ? "check" : "close"} size={34} /></span>
         </div>
       )}
       {passport && (
         <>
-          {passport.sample && <p className="sample-line">Sample data. The growers and weights are made up. The map results are real.</p>}
           <section className="passport-main">
             <div>
-              <h2>{passport.product.title}</h2>
+              <h2>{passport.product.title}{passport.sample && <a className="star" href="#notes" aria-label="Sample data, see the note below" onClick={(e) => { e.preventDefault(); document.getElementById("notes")?.scrollIntoView({ behavior: "smooth" }); }}>*</a>}</h2>
               <dl className="facts">
-                <div><dt>Wood</dt><dd>{passport.product.speciesCommon} (<i>{passport.product.speciesScientific}</i>)</dd></div>
-                <div className={changed ? "was-changed" : undefined}><dt>Net weight</dt><dd>{formatKg(passport.netKg)}</dd></div>
-                <div><dt>Harvested</dt><dd>{formatDate(passport.product.harvestFrom)} to {formatDate(passport.product.harvestTo)}</dd></div>
-                <div><dt>Customs code</dt><dd>{passport.product.hsCode}</dd></div>
+                <div><dt>Wood</dt><dd>{passport.product.speciesCommon}<small>{passport.product.speciesScientific}</small></dd></div>
+                <div className={changed ? "was-changed" : undefined}><dt>Weight</dt><dd>{formatKg(passport.netKg)}{changed && <s>{formatKg(realKg)}</s>}</dd></div>
+                <div><dt>Trees cut</dt><dd>{formatDate(passport.product.harvestFrom)} to {formatDate(passport.product.harvestTo)}</dd></div>
+                <div><dt>Customs code</dt><dd>{passport.product.hsCode}{kind && <small>{kind}</small>}</dd></div>
                 <div><dt>Made on</dt><dd>{formatDate(passport.issuedAt)}</dd></div>
               </dl>
             </div>
-            {qr && <div className="qr" dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label="QR code for this passport" />}
+            {qr && <figure className="qr"><div dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label="QR code for this passport" /><figcaption className="small">Scan to open</figcaption></figure>}
           </section>
           {original && (
-            <div className="tamper">
-              <button type="button" className={changed ? "" : "primary"} onClick={() => setChanged(!changed)}>{changed ? "Put the real number back" : "Change one number"}</button>
-              <p>{changed ? "We added a zero to the weight. The signature no longer matches." : "See what happens when someone edits this file."}</p>
-            </div>
+            <section className="card tamper">
+              <div>
+                <h3>{changed ? "The cheat failed" : "Can someone cheat with this?"}</h3>
+                <p>{changed ? "One extra zero was enough to break the signature." : `Try it. Turn ${formatKg(realKg)} into ${formatKg(realKg * 10)}.`}</p>
+              </div>
+              <button type="button" className={changed ? "" : "primary"} onClick={() => setChanged(!changed)}><Icon name={changed ? "undo" : "edit"} />{changed ? "Put it back" : "Change the weight"}</button>
+            </section>
           )}
-          <h2>Where the wood grew</h2>
-          <ul className="lots">
-            {passport.farms.map((f) => (
-              <li key={`${f.name}-${f.lat}-${f.lon}`}>
-                <div className="lot-head"><strong>{f.name}</strong>
-                  <span className="marks">
-                    <span className={`mark mark-${f.satelliteResult}`}>{STATUS_WORDS[f.satelliteResult]}</span>
-                    {f.clearance === "reviewed" && <span className="mark mark-reviewed">Reviewed</span>}
-                  </span>
-                </div>
-                <p>{f.producer}, {formatHa(f.areaHa)} ha, at {f.lat.toFixed(5)}, {f.lon.toFixed(5)}</p>
-                {f.clearance === "reviewed" && <p>{f.reviewReason ? `Review: ${f.reviewReason}` : "The review reason isn't included in this short link."}</p>}
-              </li>
-            ))}
-          </ul>
-          <p className="quiet">Maps used: {passport.maps.forest} and {passport.maps.loss}. This is evidence for the buyer. It isn't an EU approval or proof that the wood is legal.</p>
+          <section>
+            <h2>Where the wood grew</h2>
+            <ul className="lots">{passport.farms.map((f) => <FarmCard key={`${f.name}-${f.lat}-${f.lon}`} farm={f} />)}</ul>
+          </section>
+          <footer id="notes">
+            {passport.sample && <p>* Sample data: the growers, weights, papers and dates are made up. The map results are real.</p>}
+            <p>{original ? "A signature shows that nothing was changed. It doesn't prove that the facts are true. " : ""}This is evidence for the buyer. It isn't an EU approval or proof that the wood is legal.</p>
+            <p>Maps: {passport.maps.forest} (forest in 2020) and {passport.maps.loss} (trees lost).</p>
+          </footer>
         </>
       )}
     </main>

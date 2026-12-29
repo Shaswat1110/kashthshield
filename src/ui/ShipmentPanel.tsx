@@ -1,17 +1,25 @@
 import { useEffect, useState } from "react";
-import { removeFromShipment, type Gate } from "../batches/ledger";
+import { addToShipment, lotStatus, remainingKg, removeFromShipment, type Gate } from "../batches/ledger";
 import { shipmentDraftUrl, shipmentLocationFile } from "../export/shipment";
 import { qrSvg } from "../passport/passport";
 import { BASE, siteAddress } from "../site";
-import type { Farm, Ledger, Product } from "../types";
+import type { Farm, FarmClearance, Ledger, Product } from "../types";
+import { Barrier, Icon } from "./bits";
+import { PRODUCTS, WOODS, productGaps } from "./store";
+import type { Change } from "./WoodPanel";
 import { CLEARANCE_WORDS, formatKg } from "./words";
 
 interface Props {
   farms: Farm[];
   ledger: Ledger;
   gate: Gate;
+  clearanceOf: (farmId: string) => FarmClearance;
   product: Product;
-  change: (next: (ledger: Ledger) => Ledger) => boolean;
+  /** Missing in the demo, where the product is fixed. */
+  setProduct?: (p: Product) => void;
+  change: Change;
+  /** Clears the pop-up message, so it never covers the QR code. */
+  onPassport: () => void;
 }
 
 function download(name: string, text: string) {
@@ -21,13 +29,34 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function ShipmentPanel({ farms, ledger, gate, product, change }: Props) {
+function ProductForm({ product, setProduct }: { product: Product; setProduct: (p: Product) => void }) {
+  const set = (patch: Partial<Product>) => setProduct({ ...product, ...patch });
+  return (
+    <div className="sheet">
+      <label>Product name<input maxLength={80} value={product.title} placeholder="Carved picture frame" onChange={(e) => set({ title: e.target.value })} /></label>
+      <label>Kind of product
+        <select value={product.hsCode} onChange={(e) => set({ hsCode: e.target.value })}>{PRODUCTS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select>
+      </label>
+      <label>Wood
+        <select value={product.speciesCommon} onChange={(e) => { const [speciesCommon, speciesScientific] = WOODS.find(([c]) => c === e.target.value)!; set({ speciesCommon, speciesScientific }); }}>
+          {WOODS.map(([common]) => <option key={common}>{common}</option>)}
+        </select>
+      </label>
+      <div className="two">
+        <label>Cut from<input type="date" value={product.harvestFrom} onChange={(e) => set({ harvestFrom: e.target.value })} /></label>
+        <label>Cut until<input type="date" value={product.harvestTo} onChange={(e) => set({ harvestTo: e.target.value })} /></label>
+      </div>
+    </div>
+  );
+}
+
+export default function ShipmentPanel({ farms, ledger, gate, clearanceOf, product, setProduct, change, onPassport }: Props) {
   const [draft, setDraft] = useState<{ url: string; svg: string } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     setDraft(null); // a changed shipment needs a new passport
     setError("");
-  }, [ledger, farms]);
+  }, [ledger, farms, product]);
 
   const attempt = async (work: () => void | Promise<void>) => {
     try {
@@ -40,55 +69,98 @@ export default function ShipmentPanel({ farms, ledger, gate, product, change }: 
   const saveFile = () => attempt(() => download("kashthshield-locations.geojson", shipmentLocationFile(ledger, farms)));
   const makePassport = () =>
     attempt(async () => {
-      const url = shipmentDraftUrl(siteAddress(), ledger, farms, product);
+      const url = shipmentDraftUrl(siteAddress(), ledger, farms, product, !setProduct);
       setDraft({ url, svg: await qrSvg(url) });
+      onPassport();
     });
 
+  const empty = gate.items.length === 0;
+  const gaps = setProduct ? productGaps(product) : [];
+  const mixed = gate.items.some((i) => i.clearance === "blocked" && !i.fixable);
+  const spare = Object.values(ledger.lots).map((lot) => ({ lot, left: remainingKg(ledger, lot.id) })).filter((x) => x.left > 0.001);
   return (
     <>
       <h2>Check the shipment</h2>
-      <div className={`gate ${gate.open ? "open" : "shut"}`} role="status">
-        <strong>{gate.open ? "Ready for the buyer" : "Shipment blocked"}</strong>
-        <p>{gate.reason}</p>
-      </div>
-      <ul className="lots">
-        {gate.items.map((item) => (
-          <li key={item.lotId}>
-            <div className="lot-head">
-              <strong>{ledger.lots[item.lotId].name}</strong>
-              <span className={`mark mark-${item.clearance}`}>{CLEARANCE_WORDS[item.clearance]}</span>
-            </div>
-            <p>{formatKg(item.kg)}</p>
-            {item.problems.map((p) => <p key={p.sourceLotId} className="problem">{p.message}</p>)}
-            {item.clearance === "blocked" && <p className="problem">{item.fixable ? "This wood is still separate, so you can take it out." : "This wood is already milled together. Only the whole batch can be taken out."}</p>}
-            <div className="actions"><button type="button" onClick={() => change((l) => removeFromShipment(l, item.lotId))}>Take out of shipment</button></div>
-          </li>
-        ))}
-      </ul>
-      <section className="product">
-        <h3>{product.title}</h3>
-        <p>{product.speciesCommon} (<i>{product.speciesScientific}</i>), customs code {product.hsCode}, {formatKg(gate.netKg)} in total. Sample product details.</p>
-      </section>
-      <div className="actions">
-        <button type="button" className="primary" disabled={!gate.open} onClick={saveFile}>Download location file</button>
-        <button type="button" disabled={!gate.open} onClick={makePassport}>Make draft passport</button>
-      </div>
-      <p className="quiet">The location file follows the EU's published format. We can't test it inside the EU system.</p>
-      {error && <p className="problem" role="alert">{error}</p>}
-      {draft && (
-        <figure className="qr">
-          <div dangerouslySetInnerHTML={{ __html: draft.svg }} />
-          <figcaption>Unsigned draft. <a href={draft.url} target="_blank" rel="noreferrer">Open the draft passport</a></figcaption>
-        </figure>
-      )}
-      <section>
-        <h3>Signed sample passports</h3>
-        <p>We signed these before the demo. Open one and change a number to see the check fail.</p>
-        <div className="actions">
-          <a className="button" href={`${BASE}p/sample-reviewed`} target="_blank" rel="noreferrer">Open sample with a review</a>
-          <a className="button" href={`${BASE}p/sample-clean`} target="_blank" rel="noreferrer">Open clean sample</a>
+      <div className={`gate ${empty ? "empty-gate" : gate.open ? "open" : "shut"}`} role="status">
+        <div>
+          <strong>{empty ? "Nothing in it yet" : gate.open ? "Ready to go" : "Blocked"}</strong>
+          <p>{empty ? "Add wood below." : gate.open ? gate.reason : mixed ? "A batch has blocked wood mixed into it. Take the whole batch out." : "Some wood isn't cleared. Take it out."}</p>
         </div>
-      </section>
+        <Barrier open={gate.open} />
+      </div>
+
+      {!empty && (
+        <section>
+          <div className="lot-head"><h3>In the shipment</h3><b>{formatKg(gate.netKg)}</b></div>
+          <ul className="lots">
+            {gate.items.map((item) => (
+              <li key={item.lotId} className={`lot lot-${item.clearance}`}>
+                <div className="ship-row">
+                  <span><strong>{ledger.lots[item.lotId]?.name}</strong><span>{formatKg(item.kg)}</span></span>
+                  <span className={`mark mark-${item.clearance}`}>{CLEARANCE_WORDS[item.clearance]}</span>
+                  <button type="button" onClick={() => change((l) => removeFromShipment(l, item.lotId), "Taken out of the shipment")}>Take out</button>
+                </div>
+                {item.clearance === "blocked" && <p className="problem">{item.problems[0]?.message}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {spare.length > 0 && (
+        <section>
+          <h3>Wood you can add</h3>
+          <ul className="lots">
+            {spare.map(({ lot, left }) => {
+              const { clearance } = lotStatus(ledger, lot.id, clearanceOf);
+              return (
+                <li key={lot.id} className={`lot lot-${clearance}`}>
+                  <div className="ship-row">
+                    <span><strong>{lot.name}</strong><span>{formatKg(left)} left</span></span>
+                    <span className={`mark mark-${clearance}`}>{CLEARANCE_WORDS[clearance]}</span>
+                    <button type="button" aria-label={`Add ${formatKg(left)} of ${lot.name}`} onClick={() => change((l) => addToShipment(l, lot.id, left), `${formatKg(left)} added to the shipment`)}><Icon name="plus" />Add</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      {empty && !spare.length && <p className="empty">First record your wood in the Wood tab.</p>}
+
+      {(!empty || !setProduct) && (
+        <section>
+          <h3>For the buyer</h3>
+          {setProduct ? <ProductForm product={product} setProduct={setProduct} /> : <p>{product.title}, {product.speciesCommon.toLowerCase()} wood</p>}
+          <div className="split">
+            <button type="button" className="primary" disabled={!gate.open || gaps.length > 0} onClick={makePassport}><Icon name="qr" />Make passport</button>
+            <button type="button" disabled={!gate.open} onClick={saveFile}><Icon name="download" />Farm locations</button>
+          </div>
+          {gate.open && gaps.length > 0 && <p className="small">The passport still needs {gaps.join(" and ")}.</p>}
+          {error && <p className="problem" role="alert">{error}</p>}
+          {draft && (
+            <figure className="qr card" ref={(card) => { card?.scrollIntoView({ block: "center" }); }}>
+              <div dangerouslySetInnerHTML={{ __html: draft.svg }} />
+              <figcaption>
+                <strong>Scan it with a phone</strong>
+                <p className="small">It isn't signed yet. Only the office that holds the secret key can sign.</p>
+                <a className="button" href={draft.url}>Open passport<Icon name="next" /></a>
+              </figcaption>
+            </figure>
+          )}
+        </section>
+      )}
+
+      {!setProduct && (
+        <section className="card">
+          <h3>Try to cheat a signed passport</h3>
+          <p>Change its weight and see if the check notices.</p>
+          <div className="split">
+            <a className="button primary" href={`${BASE}p/sample-reviewed`}><Icon name="eye" />With a review</a>
+            <a className="button" href={`${BASE}p/sample-clean`}><Icon name="check" />No warnings</a>
+          </div>
+        </section>
+      )}
     </>
   );
 }

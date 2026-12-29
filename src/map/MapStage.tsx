@@ -8,6 +8,7 @@ import { BOUNDS } from "../check/grid";
 import type { CellImage } from "../check/measure";
 import { BASE } from "../site";
 import type { Farm } from "../types";
+import { verdictOf } from "../ui/FarmPanel";
 import { AREA_CORNERS, PICTURE_CREDIT, PLAIN_STYLE, RELEASES, SHOW_ESRI_PICTURES, STREET_STYLE, pictureTiles } from "./basemaps";
 import { cellPicture } from "./cellPicture";
 
@@ -32,7 +33,7 @@ interface Props {
 }
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
-const STATUS_COLOUR = ["match", ["get", "status"], "clear", "#1f7a4d", "review", "#b27700", "high", "#b4232f", "#51606b"];
+const STATUS_COLOUR = ["match", ["get", "status"], "clear", "#1f7a4d", "reviewed", "#1d4f91", "review", "#b27700", "high", "#b4232f", "held", "#b4232f", "#51606b"];
 
 const outline = (geometry: Feature["geometry"] | null): FeatureCollection =>
   geometry ? { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry }] } : EMPTY;
@@ -50,7 +51,7 @@ function addLayers(map: MapLibreMap) {
     });
     map.addLayer({ id: "satellite", type: "raster", source: "satellite", layout: { visibility: "none" } });
   }
-  for (const name of ["forest", "loss"] as const) {
+  for (const name of ["forest", "loss", "cleared"] as const) {
     map.addSource(name, { type: "image", url: `${BASE}overlays/${name}.png`, coordinates: AREA_CORNERS });
     map.addLayer({
       id: name,
@@ -71,6 +72,12 @@ function addLayers(map: MapLibreMap) {
   map.addLayer({ id: "preview-line", type: "line", source: "preview", paint: { "line-color": "#1d4f91", "line-width": 3, "line-dasharray": [2, 1] } });
   map.addLayer({ id: "drawing-line", type: "line", source: "drawing", paint: { "line-color": "#1d4f91", "line-width": 3 } });
   map.addLayer({ id: "drawing-points", type: "circle", source: "drawing", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 6, "circle-color": "#ffffff", "circle-stroke-color": "#1d4f91", "circle-stroke-width": 3 } });
+}
+
+function flyTo(map: MapLibreMap, farm: Farm, atOnce = false) {
+  const [w, s, e, n] = bbox(farm.geometry);
+  const calm = atOnce || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  map.fitBounds([w, s, e, n], { padding: 90, maxZoom: 16.5, duration: calm ? 0 : 1200 });
 }
 
 export default function MapStage(props: Props) {
@@ -121,10 +128,15 @@ export default function MapStage(props: Props) {
     // On a phone the credits start folded. The (i) button opens them.
     if (innerWidth <= 860) map.once("idle", () => box.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"));
     // Resizing stops a running flight, so skip it when nothing changed or the map is hidden.
+    let hidden = false;
     const resize = new ResizeObserver(() => {
       const { clientWidth: w, clientHeight: h } = box.current ?? map.getContainer();
       const canvas = map.getCanvas();
       if (w && h && (w !== canvas.clientWidth || h !== canvas.clientHeight)) map.resize();
+      // Coming back from another screen: put the chosen farm in the middle again.
+      const farm = latest.current.selected;
+      if (w && hidden && farm) flyTo(map, farm, true);
+      hidden = !w;
     });
     resize.observe(box.current!);
     return () => {
@@ -140,7 +152,7 @@ export default function MapStage(props: Props) {
   useEffect(() => {
     setData("farms", {
       type: "FeatureCollection",
-      features: farms.map((f) => ({ type: "Feature", properties: { id: f.id, status: f.check?.status ?? "none" }, geometry: f.geometry })),
+      features: farms.map((f) => ({ type: "Feature", properties: { id: f.id, status: verdictOf(f) }, geometry: f.geometry })),
     });
   }, [farms, ready]);
 
@@ -168,6 +180,7 @@ export default function MapStage(props: Props) {
     const show = (id: string, on: boolean) => map.getLayer(id) && map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
     show("forest", layers.forest);
     show("loss", layers.loss);
+    show("cleared", layers.forest && layers.loss);
     show("satellite", layers.satellite);
   }, [layers, ready]);
 
@@ -185,10 +198,8 @@ export default function MapStage(props: Props) {
   const selectedId = selected?.id;
   useEffect(() => {
     if (!selected || !mapRef.current) return;
-    const [w, s, e, n] = bbox(selected.geometry);
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     mapRef.current.resize(); // the map may have been hidden behind another screen
-    mapRef.current.fitBounds([w, s, e, n], { padding: 90, maxZoom: 16.5, duration: calm ? 0 : 1200 });
+    flyTo(mapRef.current, selected);
     // Only fly when another farm is picked, not on every edit.
   }, [selectedId]);
 
@@ -213,7 +224,7 @@ export default function MapStage(props: Props) {
   }, [editing, selected]);
 
   if (broken)
-    return <p className="map no-map">This browser can't draw the map. The sample farms, wood and shipment steps still work.</p>;
+    return <p className="map no-map">This browser can't draw the map. The farm list, wood and shipment steps still work.</p>;
   return <div ref={box} className="map" role="region" aria-label="Map of the Saharanpur area" data-ready={ready > 0} />;
 }
 

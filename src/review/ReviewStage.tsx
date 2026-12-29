@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { PICTURE_CREDIT, RELEASES, SHOW_ESRI_PICTURES, captureDate, pictureTiles, waybackLink, type PictureRelease } from "../map/basemaps";
 import { centreOf } from "../map/MapStage";
 import type { Farm } from "../types";
-import { formatDate } from "../ui/words";
+import { formatDate, formatMonth } from "../ui/words";
 
 export interface PictureDates {
   before?: string;
@@ -61,7 +61,7 @@ export default function ReviewStage({ farm, knownDates, onDates }: Props) {
   const left = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLDivElement>(null);
   const [after, setAfter] = useState<"middle" | "latest">("latest");
-  const [dates, setDates] = useState<{ before?: string | null; after?: string | null }>({});
+  const [dates, setDates] = useState<Partial<Record<keyof typeof RELEASES, string | null>>>({});
   const [failed, setFailed] = useState(false);
   const [lon, lat] = centreOf(farm.geometry);
 
@@ -88,26 +88,27 @@ export default function ReviewStage({ farm, knownDates, onDates }: Props) {
 
   useEffect(() => {
     let live = true;
-    const save = (before: string | null, later: string | null) => {
-      if (!live) return;
-      setDates({ before, after: later });
-      onDates({ before: before ?? undefined, after: later ?? undefined });
-    };
-    setDates({});
-    onDates({}); // never keep the dates of another farm or picture
-    if (knownDates) save(knownDates.before, knownDates[after]);
-    else Promise.all([captureDate(RELEASES.before, lon, lat), captureDate(RELEASES[after], lon, lat)]).then(([x, y]) => save(x, y));
+    setDates(knownDates ?? {}); // never keep the dates of another farm
+    if (!knownDates)
+      for (const name of ["before", "middle", "latest"] as const)
+        captureDate(RELEASES[name], lon, lat).then((date) => live && setDates((d) => ({ ...d, [name]: date })));
     return () => {
       live = false;
     };
-  }, [lon, lat, after, knownDates, onDates]);
+  }, [lon, lat, knownDates]);
+
+  useEffect(() => {
+    onDates({ before: dates.before ?? undefined, after: dates[after] ?? undefined });
+  }, [dates, after, onDates]);
 
   const caption = (release: PictureRelease, date: string | null | undefined) => (
     <>
-      <strong>{date ? formatDate(date) : date === null ? "Picture date not available" : "Looking up the picture date"}</strong>
-      <span>Published by Esri on {formatDate(release.published)}</span>
+      <strong title={`Published by Esri on ${formatDate(release.published)}`}>{date ? formatDate(date) : date === null ? "Date not known" : "Finding the date"}</strong>
+      {date && <span>{date <= "2020-12-31" ? "Before the EU date (31 December 2020)" : "After the EU date (31 December 2020)"}</span>}
     </>
   );
+  // Buttons carry the real date of the picture, so they can't disagree with it.
+  const label = (name: "middle" | "latest", spare: string) => (dates[name] ? formatMonth(dates[name]) : spare);
 
   if (!SHOW_ESRI_PICTURES)
     return (
@@ -120,21 +121,21 @@ export default function ReviewStage({ farm, knownDates, onDates }: Props) {
   return (
     <div className="review-stage">
       <figure>
-        <div ref={left} className="picture" role="img" aria-label="Satellite picture from before the cut-off date" />
+        <div ref={left} className="picture" role="img" aria-label="Satellite picture from before 31 December 2020" />
         <figcaption>{caption(RELEASES.before, dates.before)}</figcaption>
       </figure>
       <figure>
         <div ref={right} className="picture" role="img" aria-label="Later satellite picture" />
-        <figcaption>{caption(RELEASES[after], dates.after)}</figcaption>
+        <figcaption>{caption(RELEASES[after], dates[after])}</figcaption>
       </figure>
       <div className="review-bar">
         <div className="segmented" role="group" aria-label="Later picture">
-          <button type="button" aria-pressed={after === "middle"} onClick={() => setAfter("middle")}>Around 2022</button>
-          <button type="button" aria-pressed={after === "latest"} onClick={() => setAfter("latest")}>Newest</button>
+          <button type="button" aria-pressed={after === "middle"} onClick={() => setAfter("middle")}>{label("middle", "In between")}</button>
+          <button type="button" aria-pressed={after === "latest"} onClick={() => setAfter("latest")}>{label("latest", "Newest")}</button>
         </div>
         <p>
-          {failed ? "Some pictures didn't load. Use the Wayback link to see this place. " : ""}
-          {PICTURE_CREDIT}. <a href={waybackLink(lon, lat)} target="_blank" rel="noreferrer">Open in Esri Wayback</a>
+          {failed ? "Some pictures didn't load. " : ""}
+          {PICTURE_CREDIT}. <a href={waybackLink(lon, lat)} target="_blank" rel="noreferrer">See more dates</a>
         </p>
       </div>
     </div>

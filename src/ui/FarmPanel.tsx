@@ -1,25 +1,31 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { MAP_DATES } from "../check/checkFarm";
 import { CELL_COLOURS } from "../map/cellPicture";
 import type { CheckResult, Farm, Review } from "../types";
-import { LAND_USES, STATUS_WORDS, formatDate, formatHa } from "./words";
+import { Icon, type IconName } from "./bits";
+import { LAND_USES, STATUS_WORDS, formatAcres, formatDate, formatHa, formatShare } from "./words";
 
-export function StatusMark({ status, reviewed }: { status: CheckResult["status"] | "none"; reviewed?: boolean }) {
-  const words = status === "none" ? "Checking" : STATUS_WORDS[status];
-  return (
-    <span className="marks">
-      <span className={`mark mark-${status}`}>{words}</span>
-      {reviewed && <span className="mark mark-reviewed">Reviewed</span>}
-    </span>
-  );
+/** The one status that matters now. A finished review replaces "Needs a review" here; the warning itself stays in the details. */
+type Verdict = CheckResult["status"] | "reviewed" | "held" | "none";
+
+export function verdictOf({ check, review }: Pick<Farm, "check" | "review">): Verdict {
+  if (!check) return "none";
+  if (check.status === "review" && review?.geometryKey === check.geometryKey) return review.decision === "accept" ? "reviewed" : "held";
+  return check.status;
 }
 
-/** One bar for the farm: how much is forest, later loss, or both. */
+const VERDICT_WORDS: Record<Verdict, string> = { ...STATUS_WORDS, reviewed: "Reviewed", held: "Kept blocked", none: "Checking" };
+const VERDICT_ICONS: Record<Verdict, IconName> = { clear: "check", review: "eye", reviewed: "check", high: "lock", held: "lock", nodata: "map", none: "map" };
+
+export const FarmMark = ({ verdict }: { verdict: Verdict }) => (
+  <span className={`mark mark-${verdict}`}><Icon name={VERDICT_ICONS[verdict]} size={15} />{VERDICT_WORDS[verdict]}</span>
+);
+
 function AreaBars({ check }: { check: CheckResult }) {
   const rows = [
     ["Forest in 2020", check.forestHa, CELL_COLOURS.forest],
-    ["Trees lost 2021 to 2025", check.lossHa, CELL_COLOURS.later],
-    ["Both on the same land", check.overlapHa, CELL_COLOURS.both],
+    ["Trees lost after 2020", check.lossHa, CELL_COLOURS.later],
+    ["Forest that was cleared", check.overlapHa, CELL_COLOURS.both],
     ...(check.earlyLossHa > 0.0005 ? [["Trees lost before 2021", check.earlyLossHa, CELL_COLOURS.older]] : []),
   ] as [string, number, string][];
   return (
@@ -27,43 +33,57 @@ function AreaBars({ check }: { check: CheckResult }) {
       {rows.map(([label, value, colour]) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd>{formatHa(value)} ha</dd>
-          <span className="bar" aria-hidden="true">
-            <span style={{ width: `${Math.min(100, (100 * value) / check.farmHa)}%`, background: colour }} />
-          </span>
+          <dd title={`${formatHa(value)} of ${formatHa(check.farmHa)}`}>{formatShare(value, check.farmHa)}</dd>
+          <span className="bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (100 * value) / check.farmHa)}%`, background: colour }} /></span>
         </div>
       ))}
     </dl>
   );
 }
 
-export function CheckDetails({ check, preview }: { check: CheckResult; preview?: boolean }) {
+/** The answer first, then how much of the land it is about. */
+export function CheckDetails({ check, review = null, preview, children }: { check: CheckResult; review?: Review | null; preview?: boolean; children?: ReactNode }) {
+  const verdict = verdictOf({ check, review });
+  const [first, ...more] = check.reasons;
   return (
     <>
+      <section className={`verdict verdict-${verdict}`}>
+        <span className="verdict-icon"><Icon name={VERDICT_ICONS[verdict]} size={26} /></span>
+        <div>
+          <h3>{VERDICT_WORDS[verdict]}</h3>
+          {verdict === "reviewed" || verdict === "held" ? <ReviewNote review={review!} /> : <p>{first}</p>}
+          {verdict === "high" && !preview && <p>Its wood is blocked. Only a visit to the land can settle this.</p>}
+          {children}
+        </div>
+      </section>
       {check.status !== "nodata" && (
         <>
-          <p className="farm-size">{preview ? "Square" : "Farm"} size: {formatHa(check.farmHa)} ha</p>
           <AreaBars check={check} />
+          <p className="quiet">{preview ? "Square" : "Farm"} size: {formatHa(check.farmHa)} ({formatAcres(check.farmHa)}). {MAP_DATES}</p>
         </>
       )}
-      <ul className="reasons">{check.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-      <p className="quiet">{MAP_DATES}</p>
+      {(verdict === "reviewed" || verdict === "held") && <p className="quiet">The satellite warning stays on the record: {first}</p>}
+      {more.length > 0 && <ul className="reasons">{more.map((r) => <li key={r}>{r}</li>)}</ul>}
     </>
   );
 }
 
-export function ReviewNote({ review }: { review: Review }) {
-  return (
-    <section className="review-note">
-      <h4>{review.decision === "accept" ? "Reviewed and accepted" : "Reviewed and kept blocked"}</h4>
-      <p><strong>{LAND_USES[review.landUse]}.</strong> {review.reason}</p>
-      <p>Evidence: {review.evidence}</p>
-      <p className="quiet">{review.reviewer} (self-declared), {formatDate(review.reviewedAt)}</p>
-    </section>
-  );
-}
+const ReviewNote = ({ review }: { review: Review }) => (
+  <>
+    <p><strong>{LAND_USES[review.landUse]}.</strong> {review.reason}</p>
+    <p className="small">Evidence: {review.evidence}</p>
+    <p className="small">{review.reviewer}, {formatDate(review.reviewedAt)}</p>
+  </>
+);
 
 type Draft = Pick<Review, "landUse" | "evidence" | "reason" | "reviewer" | "decision">;
+
+export const SAMPLE_REVIEW: Omit<Draft, "decision"> = {
+  landUse: "orchard",
+  evidence: "Land record and the grower's photo of mango trees",
+  reason: "Tree rows are already there in the 2019 picture, and the same trees are still standing.",
+  reviewer: "R. Verma",
+};
 
 export function ReviewForm({ farm, onSave, onCancel }: { farm: Farm; onSave: (d: Draft) => void; onCancel: () => void }) {
   const old = farm.review;
@@ -75,13 +95,6 @@ export function ReviewForm({ farm, onSave, onCancel }: { farm: Farm; onSave: (d:
     decision: old?.decision ?? "accept",
   });
   const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
-  const example = () =>
-    set({
-      landUse: "orchard",
-      evidence: "Sample land record and grower's photo of mango trees",
-      reason: "Planted rows are visible before the cut-off date, and the trees are still there.",
-      reviewer: "Sample reviewer",
-    });
   return (
     <form
       className="review-form"
@@ -90,33 +103,30 @@ export function ReviewForm({ farm, onSave, onCancel }: { farm: Farm; onSave: (d:
         onSave({ ...draft, evidence: draft.evidence.trim(), reason: draft.reason.trim(), reviewer: draft.reviewer.trim() });
       }}
     >
-      <h3>Review {farm.name}</h3>
-      <p>Compare the two pictures. Rows of trees alone don't prove an orchard, so add other evidence too.</p>
-      <label>What is this land?
+      <button type="button" className="back" onClick={onCancel}><Icon name="back" />{farm.name}</button>
+      <h2>Is it really a forest?</h2>
+      <p>Compare the two pictures. Tree rows are a clue, but add other evidence too.</p>
+      {farm.sample && <button type="button" className="soft" onClick={() => set(SAMPLE_REVIEW)}><Icon name="edit" />Fill in the example</button>}
+      <label>This land is a
         <select value={draft.landUse} onChange={(e) => set({ landUse: e.target.value as Draft["landUse"] })}>
           {Object.entries(LAND_USES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>
-      <label>Evidence you have
-        <input required pattern=".*\S.*" maxLength={200} value={draft.evidence} onChange={(e) => set({ evidence: e.target.value })} placeholder="Land record number, photo, letter" />
+      <label>Evidence
+        <input required pattern=".*\S.*" maxLength={200} value={draft.evidence} onChange={(e) => set({ evidence: e.target.value })} placeholder="Land record, photo, letter" />
       </label>
-      <label>Why this explains the warning
+      <label>What do the pictures show?
         <textarea required maxLength={400} rows={3} value={draft.reason} onChange={(e) => set({ reason: e.target.value })} />
       </label>
       <label>Your name
         <input required pattern=".*\S.*" maxLength={80} autoComplete="name" value={draft.reviewer} onChange={(e) => set({ reviewer: e.target.value })} />
       </label>
-      <fieldset>
+      <fieldset className="choices">
         <legend>Decision</legend>
-        <label className="choice"><input type="radio" name="decision" checked={draft.decision === "accept"} onChange={() => set({ decision: "accept" })} /> Accept this wood</label>
-        <label className="choice"><input type="radio" name="decision" checked={draft.decision === "hold"} onChange={() => set({ decision: "hold" })} /> Keep it blocked</label>
+        <label><input type="radio" name="decision" checked={draft.decision === "accept"} onChange={() => set({ decision: "accept" })} />Accept this wood</label>
+        <label><input type="radio" name="decision" checked={draft.decision === "hold"} onChange={() => set({ decision: "hold" })} />Keep it blocked</label>
       </fieldset>
-      <div className="actions">
-        <button type="submit" className="primary">Save review</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
-        {farm.sample && <button type="button" className="link" onClick={example}>Fill in the sample answer</button>}
-      </div>
-      <p className="quiet">The satellite warning stays on the record after you save.</p>
+      <button type="submit" className="primary wide"><Icon name="check" />Save review</button>
     </form>
   );
 }
