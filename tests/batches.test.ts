@@ -99,7 +99,7 @@ describe("records", () => {
   });
   it("does not remove processed wood", () => {
     const l = mill(logs(), "M", { X: 1 });
-    expect(() => removeSource(l, "X")).toThrow("Milled wood cannot be separated");
+    expect(() => removeSource(l, "X")).toThrow("Mixed wood can't be separated");
     expect(() => removeSource(l, "M")).toThrow(LedgerError);
   });
 });

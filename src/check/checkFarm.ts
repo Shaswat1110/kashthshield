@@ -17,7 +17,7 @@ export const LIMITS = {
 /** Smaller than this is only rounding noise. */
 const TINY_HA = 1e-6;
 
-export const MAP_DATES = "Forest map: 2020. Tree loss: 2001 to 2025. 2026 is not covered.";
+export const MAP_DATES = "The maps cover up to the end of 2025.";
 
 /** Applies the three rules to one set of measurements. */
 export function statusOf(m: Measured): CheckStatus {
@@ -47,24 +47,24 @@ export function shapeProblems(geometry: Polygon): string[] {
   if (kinks(turfPolygon(geometry.coordinates)).features.length > 0) return ["The outline crosses itself. Move a corner."];
   const size = area(turfPolygon(geometry.coordinates)) / 10_000;
   if (!(size >= LIMITS.smallestFarmHa)) return ["This outline is too small. Draw at least 100 square metres."];
-  if (size > LIMITS.largestFarmHa) return [`This outline is ${Math.round(size)} ha. Draw one farm of up to ${LIMITS.largestFarmHa} ha.`];
+  if (size > LIMITS.largestFarmHa) return [`This outline is ${Math.round(size)} hectares. Zoom in and draw one farm of up to ${LIMITS.largestFarmHa} hectares.`];
   return [];
 }
 
-const ha = (v: number) => `${v < 0.1 ? v.toFixed(2) : v.toFixed(1)} ha`;
+const ha = (v: number) => `${v < 0.1 ? v.toFixed(2) : v.toFixed(1)} hectares`;
 
 function reasonsFor(m: Measured, status: CheckStatus, edgeOnly: boolean, small: boolean): string[] {
   const out: string[] = [];
-  if (m.overlapHa > TINY_HA) out.push(`${ha(m.overlapHa)} was forest on the 2020 map and lost trees in 2021 to 2025.`);
-  else if (m.lossHa > TINY_HA) out.push(`${ha(m.lossHa)} lost trees in 2021 to 2025, on land the 2020 map doesn't call forest.`);
+  if (m.overlapHa > TINY_HA) out.push(`${ha(m.overlapHa)} of this land was forest in 2020, and its trees were gone later.`);
+  else if (m.lossHa > TINY_HA) out.push("Trees were lost here after 2020, but the map did not show forest on that part.");
   if (m.forestHa >= LIMITS.forestHa && m.overlapHa <= TINY_HA)
-    out.push(`The 2020 map calls ${ha(m.forestHa)} forest. An orchard or a timber plantation can look the same.`);
+    out.push("The map thinks this land is a forest. From space, an orchard can look just like one, so a person has to check.");
   if (m.earlyLossHa > TINY_HA)
-    out.push(`${ha(m.earlyLossHa)} lost trees before 2021. The map keeps one loss per pixel, so a later cutting there could be missed.`);
-  if (edgeOnly) out.push("Edge only: the main warning goes away 15 m inside the outline, so it may belong to a neighbour.");
-  if (small) out.push("This farm is under 0.5 ha, which is small for these maps.");
+    out.push("Some trees here were cut before 2021. The map records only one cutting for each spot, so it could miss a later one.");
+  if (edgeOnly) out.push("The main warning is only along the border, so it may belong to the neighbour's land.");
+  if (small) out.push("This farm is smaller than 0.5 hectares. The maps are less exact on land this small, so a person has to check.");
   if (status === "clear")
-    out.push(m.forestHa > TINY_HA ? `Only ${ha(m.forestHa)} of forest in 2020, below our 0.05 ha limit, and no recorded tree loss.` : "No forest in 2020 and no recorded tree loss on this land.");
+    out.push(m.forestHa > TINY_HA ? "Almost no forest in 2020, and no trees lost since then." : "No forest here in 2020, and no trees lost since then.");
   return out;
 }
 
@@ -81,7 +81,7 @@ export async function checkFarm(geometry: Polygon, maps: MapReader): Promise<Far
   if (problems.length) return { result: { status: "nodata", reasons: problems, edgeOnly: false, ...EMPTY, geometryKey: key }, image: null };
   const full = await measure(geometry, maps);
   if (!full) {
-    const reasons = ["No data here. Part of this farm is outside our map area."];
+    const reasons = ["Part of this farm is outside our map area, so we can't check it."];
     return { result: { status: "nodata", reasons, edgeOnly: false, ...EMPTY, geometryKey: key }, image: null };
   }
   const m = full.measured;

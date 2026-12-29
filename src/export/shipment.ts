@@ -24,19 +24,19 @@ function openShipment(ledger: Ledger, farms: Farm[]) {
 export function shipmentLocationFile(ledger: Ledger, farms: Farm[]): string {
   const { supplying } = openShipment(ledger, farms);
   const { collection, problems } = buildLocationFile(
-    supplying.map((f) => ({ name: f.name, producer: f.producer, geometry: f.geometry, areaHa: f.check!.farmHa })),
+    supplying.map((f) => ({ name: f.name, producer: f.producer.trim() || "Not recorded", geometry: f.geometry, areaHa: f.check!.farmHa })),
   );
   if (problems.length) throw new Error(problems.join(" "));
   return locationFileText(collection);
 }
 
-export function shipmentDraftUrl(site: string, ledger: Ledger, farms: Farm[], product: Product): string {
+export function shipmentDraftUrl(site: string, ledger: Ledger, farms: Farm[], product: Product, sample = true): string {
   const { netKg, supplying } = openShipment(ledger, farms);
   const clearanceOf = clearanceIn(farms);
   const payload: PassportPayload = {
     version: 1,
     id: "draft",
-    sample: true, // the product details are always sample data in this version
+    sample,
     issuedAt: new Date().toISOString().slice(0, 10),
     product,
     netKg,
@@ -45,7 +45,7 @@ export function shipmentDraftUrl(site: string, ledger: Ledger, farms: Farm[], pr
       const [lon, lat] = pointOnFeature(polygon(f.geometry.coordinates)).geometry.coordinates;
       const clearance = clearanceOf(f.id) === "reviewed" ? "reviewed" : "clear";
       return {
-        name: f.name, producer: f.producer, areaHa: f.check!.farmHa, lat, lon, clearance,
+        name: f.name.trim() || "Farm", producer: f.producer.trim() || "Not recorded", areaHa: f.check!.farmHa, lat, lon, clearance,
         satelliteResult: f.check!.status, reviewReason: clearance === "reviewed" ? f.review?.reason : undefined,
       };
     }),

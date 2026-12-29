@@ -2,7 +2,7 @@ import { squareAround } from "./check/checkFarm";
 import { addSource, addToShipment, emptyLedger, runProcess } from "./batches/ledger";
 import type { Farm, Ledger, Product } from "./types";
 
-/** Real places, made-up growers. All of it is labelled as sample data in the app. */
+/** Real places, made-up growers. They appear only in the demo. */
 const place = (id: string, name: string, producer: string, lat: number, lon: number): Farm => ({
   id,
   name,
@@ -14,10 +14,10 @@ const place = (id: string, name: string, producer: string, lat: number, lon: num
 });
 
 export const sampleFarms = (): Farm[] => [
-  place("south", "Farm south of the city", "Sample grower A", 29.85, 77.55),
-  place("orchard", "Orchard near Behat", "Sample grower B", 30.2117, 77.6313),
-  place("cleared", "Cleared land near Behat", "Sample grower C", 30.1669, 77.6046),
-  place("shivalik", "Shivalik hills plot", "Sample grower D", 30.33, 77.7),
+  place("south", "Farm south of the city", "Grower A", 29.85, 77.55),
+  place("orchard", "Orchard near Behat", "Grower B", 30.2117, 77.6313),
+  place("cleared", "Cleared land near Behat", "Grower C", 30.1669, 77.6046),
+  place("shivalik", "Shivalik hills plot", "Grower D", 30.33, 77.7),
 ];
 
 /** Dates of the pictures at the sample places, checked on 24 December 2026. */

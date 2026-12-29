@@ -114,12 +114,31 @@ export function removeFromShipment(ledger: Ledger, lotId: string): Ledger {
   return { ...ledger, shipment: ledger.shipment.filter((s) => s.lotId !== lotId) };
 }
 
+/** Raw wood that no process has used yet. Only this wood can still be corrected or deleted. */
+export const isUntouched = (ledger: Ledger, lotId: string): boolean =>
+  ledger.lots[lotId]?.type === "source" && !Object.values(ledger.processes).some((p) => p.inputs.some((i) => i.lotId === lotId));
+
+/** Corrects raw wood. Impossible once any of it has been processed, because later batches depend on it. */
+export function editSource(ledger: Ledger, lotId: string, { name, kg, farmId }: Omit<NewSource, "id">): Ledger {
+  const lot = getLot(ledger, lotId);
+  if (!isUntouched(ledger, lotId)) throw new LedgerError(`"${lot.name}" has already been used in a batch, so its record must stay as it is.`);
+  checkWeight(kg, name);
+  const shipped = sum(ledger.shipment.filter((s) => s.lotId === lotId));
+  if (shipped > kg + ROUNDING_KG) throw new LedgerError(`${show(shipped)} of "${lot.name}" is in the shipment. Take it out first, or enter a higher weight.`);
+  return { ...ledger, lots: { ...ledger.lots, [lotId]: { type: "source", id: lotId, name, kg, farmId } } };
+}
+
+/** Corrects the name of a finished batch. Its weights and sources never change. */
+export function renameLot(ledger: Ledger, lotId: string, name: string): Ledger {
+  return { ...ledger, lots: { ...ledger.lots, [lotId]: { ...getLot(ledger, lotId), name } } };
+}
+
 /** Deletes raw wood, also from the shipment. Impossible once any of it has been processed. */
 export function removeSource(ledger: Ledger, lotId: string): Ledger {
   const lot = getLot(ledger, lotId);
   if (lot.type !== "source") throw new LedgerError(`"${lot.name}" was made by processing, so it cannot be deleted as raw wood.`);
-  if (Object.values(ledger.processes).some((p) => p.inputs.some((i) => i.lotId === lotId))) {
-    throw new LedgerError(`"${lot.name}" has already been processed. Milled wood cannot be separated, so its record must stay.`);
+  if (!isUntouched(ledger, lotId)) {
+    throw new LedgerError(`"${lot.name}" has already been processed. Mixed wood can't be separated, so its record must stay.`);
   }
   const { [lotId]: _removed, ...lots } = ledger.lots;
   return { ...ledger, lots, shipment: ledger.shipment.filter((s) => s.lotId !== lotId) };
@@ -188,7 +207,7 @@ export function lotStatus(ledger: Ledger, lotId: string, clearanceOf: ClearanceO
     else if (clearance !== "clear") {
       const message = farmId === null
         ? `"${name}" has an unknown origin. No farm is recorded for it.`
-        : `"${name}" comes from a farm that is not cleared. Open the farm to see why.`;
+        : `"${name}" comes from a farm that is not cleared yet. Open the farm to see why.`;
       problems.push({ sourceLotId: id, farmId, message });
     }
   }
@@ -210,14 +229,14 @@ export function gate(ledger: Ledger, clearanceOf: ClearanceOf): Gate {
   const milled = blocked.filter((i) => !i.fixable);
 
   const reasons: string[] = [];
-  if (items.length === 0) reasons.push("The shipment is empty. Add a batch.");
+  if (items.length === 0) reasons.push("Add wood to get started.");
   if (raw.length) reasons.push(`Blocked raw wood: ${names(raw)}. Take it out of the shipment.`);
   if (milled.length) {
-    reasons.push(`Blocked wood is already milled into ${names(milled)} and cannot be separated. Remove the whole batch from the shipment.`);
+    reasons.push(`Blocked wood is already mixed into ${names(milled)} and can't be separated. Remove the whole batch from the shipment.`);
   }
   return {
     open: reasons.length === 0,
-    reason: reasons.join(" ") || "Every source is cleared or reviewed.",
+    reason: reasons.join(" ") || "We know where all of this wood grew.",
     items,
     netKg: sum(items),
     farmIds: [...new Set(farmIds)],

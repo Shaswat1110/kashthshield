@@ -15,7 +15,7 @@
   "farms": [
     {
       "name": "Farm south of the city",
-      "producer": "Sample grower A",
+      "producer": "Grower A",
       "areaHa": 4,
       "lat": 29.85,
       "lon": 77.55,

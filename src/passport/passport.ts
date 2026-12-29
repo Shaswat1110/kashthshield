@@ -158,4 +158,5 @@ export const passportUrl = (site: string, id: string) => `${site}/p/${id}`;
 export const draftUrl = (site: string, payload: PassportPayload) => `${site}/p/draft#draft=${encodeDraft(payload)}`;
 
 export const qrSvg = (text: string): Promise<string> =>
-  QRCode.toString(text, { type: "svg", errorCorrectionLevel: "M", margin: 2 });
+  QRCode.toString(text, { type: "svg", errorCorrectionLevel: text.length > 200 ? "L" : "M", margin: 2 })
+    .then((svg) => svg.replace('shape-rendering="crispEdges"', "")); // uneven squares are harder to scan

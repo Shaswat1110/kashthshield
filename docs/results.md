@@ -47,7 +47,7 @@ The tree-loss map agreed with the label on **28 of 35** spots. Without the "low"
 ## What the numbers mean
 
 - The forest map called 5 of 7 orchard or planted spots "forest". This is why the app asks a person to review a forest warning instead of rejecting the farm.
-- The tree-loss map showed only 3 of the 9 removals that the labels report. Several of the missed ones are thin tree lines or partly thinned spots. So "No mapped alert" can't prove that no trees were cut.
+- The tree-loss map showed only 3 of the 9 removals that the labels report. Several of the missed ones are thin tree lines or partly thinned spots. So "No warning" can't prove that no trees were cut.
 
 ## Limits of the labels
 

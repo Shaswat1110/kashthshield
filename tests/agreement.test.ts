@@ -84,7 +84,7 @@ ${wrong.map((r) => `| ${r.id} | ${r.latitude}, ${r.longitude} | ${land[r.land_in
 ## What the numbers mean
 
 - The forest map called ${planted.filter((r) => r.mapForest).length} of ${planted.length} orchard or planted spots "forest". This is why the app asks a person to review a forest warning instead of rejecting the farm.
-- The tree-loss map showed only ${loss("yes", true)} of the ${loss("yes", true) + loss("yes", false)} removals that the labels report. Several of the missed ones are thin tree lines or partly thinned spots. So "No mapped alert" can't prove that no trees were cut.
+- The tree-loss map showed only ${loss("yes", true)} of the ${loss("yes", true) + loss("yes", false)} removals that the labels report. Several of the missed ones are thin tree lines or partly thinned spots. So "No warning" can't prove that no trees were cut.
 
 ## Limits of the labels
 

@@ -15,7 +15,7 @@
   "farms": [
     {
       "name": "Farm south of the city",
-      "producer": "Sample grower A",
+      "producer": "Grower A",
       "areaHa": 4,
       "lat": 29.85,
       "lon": 77.55,
@@ -24,13 +24,13 @@
     },
     {
       "name": "Orchard near Behat",
-      "producer": "Sample grower B",
+      "producer": "Grower B",
       "areaHa": 4,
       "lat": 30.2117,
       "lon": 77.6313,
       "clearance": "reviewed",
       "satelliteResult": "review",
-      "reviewReason": "Planted rows are visible in pictures from 2018 and 2019, before the cut-off date. Sample evidence."
+      "reviewReason": "Fruit orchard. Its tree rows are already visible in pictures from 2018 and 2019."
     }
   ],
   "maps": {
