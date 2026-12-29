@@ -13,10 +13,12 @@ export interface PictureDates {
 }
 
 function pictureMap(container: HTMLElement, release: PictureRelease, geometry: Polygon): MapLibreMap {
+  // On a phone the pictures are small, so step back until the whole farm fits.
+  const side = Math.min(container.clientWidth, container.clientHeight) || 200;
   const map = new maplibregl.Map({
     container,
     center: centreOf(geometry),
-    zoom: 15.6,
+    zoom: Math.min(15.6, 15.6 + Math.log2(side / 215)),
     maxZoom: 18.5,
     minZoom: 13,
     dragRotate: false,

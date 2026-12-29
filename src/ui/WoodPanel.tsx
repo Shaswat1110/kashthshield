@@ -1,3 +1,4 @@
+import { isPhone } from "./phone";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { addSource, addToShipment, editSource, isUntouched, lotStatus, remainingKg, removeSource, renameLot, runProcess } from "../batches/ledger";
 import type { Farm, FarmClearance, Ledger, Lot } from "../types";
@@ -31,7 +32,7 @@ export function whereabouts(ledger: Ledger, lot: Lot): string {
 function RawFields({ farms, lot }: { farms: Farm[]; lot?: Extract<Lot, { type: "source" }> }) {
   return (
     <>
-      <label>Name<input name="name" required pattern=".*\S.*" maxLength={60} defaultValue={lot?.name} placeholder="Mango logs" autoFocus /></label>
+      <label>Name<input name="name" required pattern=".*\S.*" maxLength={60} defaultValue={lot?.name} placeholder="Mango logs" autoFocus={!isPhone()} /></label>
       <div className="two">
         <label>Weight in kg<input name="kg" type="number" inputMode="decimal" min="0.01" step="0.01" required defaultValue={lot?.kg} /></label>
         <label>Which farm?
@@ -108,7 +109,7 @@ export default function WoodPanel({ farms, ledger, clearanceOf, change }: Props)
           <form className="sheet" onSubmit={edit(lot)}>
             {lot.type === "source" && untouched ? <RawFields farms={farms} lot={lot} /> : (
               <>
-                <label>Name<input name="name" required pattern=".*\S.*" maxLength={60} defaultValue={lot.name} autoFocus /></label>
+                <label>Name<input name="name" required pattern=".*\S.*" maxLength={60} defaultValue={lot.name} autoFocus={!isPhone()} /></label>
                 <p className="quiet">This wood is already part of a record, so only its name can change.</p>
               </>
             )}

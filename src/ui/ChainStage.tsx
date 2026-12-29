@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { lotStatus, remainingKg } from "../batches/ledger";
 import type { Farm, FarmClearance, Ledger } from "../types";
+import { usePhone } from "./phone";
 import { formatKg } from "./words";
 
 interface Props {
@@ -32,6 +33,50 @@ const GAP = 34;
 const TOP = 44;
 /** Space under the boxes for lines that skip a column. */
 const LANE = 30;
+/** On a phone the path runs from top to bottom at full text size. Three boxes fit side by side. */
+const ROW_GAP = 40;
+const SIDE = 10;
+const NARROWEST = 104;
+
+interface Place { x: number; y: number; w: number; h: number }
+interface Drawn extends Link { d: string; x: number; y: number }
+
+/** Phone version of the drawing: one row for each stage, with the boxes sharing the width. */
+function stack(rows: Node[][], links: Link[], room: number) {
+  const place = new Map<string, Place>();
+  const rowOf = new Map(rows.flatMap((row, r) => row.map((n) => [n.id, r] as const)));
+  const jumps = links.filter((l) => (rowOf.get(l.to) ?? 0) - (rowOf.get(l.from) ?? 0) > 1).length;
+  const most = Math.max(...rows.map((r) => r.length));
+  const inner = Math.max(room - 4, most * (NARROWEST + SIDE) - SIDE + (jumps ? 14 + jumps * 14 : 0));
+  const usable = inner - (jumps ? 14 + jumps * 14 : 0);
+  const rowTop: number[] = [];
+  let y = 3;
+  for (const row of rows) {
+    const w = Math.min(240, (usable - SIDE * (row.length - 1)) / Math.max(1, row.length));
+    const h = Math.max(...row.map((n) => (n.id === "shipment" ? 40 + 18 * n.lines.length : n.left === undefined ? 66 : 90)));
+    const start = 2 + (usable - (w * row.length + SIDE * (row.length - 1))) / 2;
+    rowTop.push(y);
+    row.forEach((n, i) => place.set(n.id, { x: start + i * (w + SIDE), y, w, h }));
+    y += h + ROW_GAP;
+  }
+  let lane = 0;
+  const drawn = links.flatMap((l): Drawn[] => {
+    const [a, b] = [place.get(l.from), place.get(l.to)];
+    if (!a || !b) return [];
+    // Lines from different boxes land side by side, so their weights don't cover each other.
+    const into = links.filter((o) => o.to === l.to).sort((p, q) => (place.get(p.from)?.x ?? 0) - (place.get(q.from)?.x ?? 0));
+    const out = links.filter((o) => o.from === l.from).sort((p, q) => (place.get(p.to)?.x ?? 0) - (place.get(q.to)?.x ?? 0));
+    const x1 = a.x + (a.w * (out.indexOf(l) + 1)) / (out.length + 1);
+    const x2 = b.x + (b.w * (into.indexOf(l) + 1)) / (into.length + 1);
+    const [y1, y2, bend] = [a.y + a.h, b.y, ROW_GAP / 2];
+    const jump = rowOf.get(l.to)! - rowOf.get(l.from)! > 1;
+    if (!jump) return [{ ...l, d: `M${x1},${y1} C${x1},${y1 + bend} ${x2},${y2 - bend} ${x2},${y2}`, x: (x1 + x2) / 2, y: (y1 + y2) / 2 }];
+    const x = inner - 8 - 14 * lane++;
+    const [down, up] = [rowTop[rowOf.get(l.from)! + 1], y2 - ROW_GAP];
+    return [{ ...l, d: `M${x1},${y1} C${x1},${y1 + bend} ${x},${y1 + bend} ${x},${down} L${x},${up} C${x},${y2 - bend} ${x2},${y2 - bend} ${x2},${y2}`, x: x - 20, y: up + 13 }];
+  });
+  return { place, drawn, width: inner + 4, height: y - ROW_GAP + 3 };
+}
 
 /** End of a cut log. One ring for each farm that supplied it, plus the bark. */
 function LogEnd({ x, y, rings }: { x: number; y: number; rings: number }) {
@@ -72,6 +117,14 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen, a
   useEffect(() => {
     box.current?.scrollTo({ left: atEnd ? box.current.scrollWidth : 0, behavior: "smooth" });
   }, [atEnd]);
+  const phone = usePhone();
+  const [room, setRoom] = useState(350);
+  useEffect(() => {
+    if (!phone || !box.current) return;
+    const watch = new ResizeObserver(([entry]) => setRoom(Math.floor(entry.contentRect.width)));
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, [phone]);
   const [picked, setPicked] = useState<string | null>(null);
   const nodes: Node[] = [];
   const links: Link[] = [];
@@ -126,18 +179,18 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen, a
   const columns = Array.from({ length: last + 2 }, (_, c) => nodes.filter((n) => n.column === c));
   const heights = columns.map((c) => c.reduce((h, n) => h + n.height + GAP, -GAP));
   const tallest = Math.max(...heights);
-  const place = new Map<string, { x: number; y: number; h: number }>();
+  let place = new Map<string, Place>();
   columns.forEach((column, c) => {
     let y = TOP + (tallest - heights[c]) / 2;
     for (const n of column) {
-      place.set(n.id, { x: 12 + c * COLUMN, y, h: n.height });
+      place.set(n.id, { x: 12 + c * COLUMN, y, w: n.id === "shipment" ? LAST_WIDTH : WIDTH, h: n.height });
       y += n.height + GAP;
     }
   });
 
   // A line that skips a column runs under the boxes in between, so it never hides behind one.
   let lanes = 0;
-  const drawn = links.flatMap((l) => {
+  let drawn = links.flatMap((l): Drawn[] => {
     const [a, b] = [place.get(l.from), place.get(l.to)];
     if (!a || !b) return [];
     const [x1, y1, x2, y2] = [a.x + WIDTH, a.y + a.h / 2, b.x, b.y + b.h / 2];
@@ -147,16 +200,18 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen, a
     const [from, to] = [x1 + bend * 2, x2 - bend * 2];
     return [{ ...l, d: `M${x1},${y1} C${x1 + bend},${y1} ${x1 + bend},${y} ${from},${y} L${to},${y} C${x2 - bend},${y} ${x2 - bend},${y2} ${x2},${y2}`, x: (from + to) / 2, y }];
   });
-  const width = 24 + (last + 1) * COLUMN + LAST_WIDTH;
-  const height = TOP + tallest + LANE * lanes + 14;
+  let width = 24 + (last + 1) * COLUMN + LAST_WIDTH;
+  let height = TOP + tallest + LANE * lanes + 14;
+  if (phone) ({ place, drawn, width, height } = stack(columns.filter((c) => c.length), links, room));
   const lit = picked && place.has(picked) ? pathOf(picked, links) : null;
   const dim = (...ids: string[]) => (lit && !ids.every((id) => lit.has(id)) ? " dim" : "");
   const heads = ["Farm", "Raw wood", ...Array.from({ length: last - 1 }, () => "Finished batch"), "To the buyer"];
 
   return (
-    <div ref={box} className="chain" tabIndex={0} role="region" aria-label="Path of the wood from farm to shipment">
-      <svg viewBox={`0 0 ${width} ${height}`} style={{ minWidth: width * 0.8, maxWidth: width * 1.25, maxHeight: height }} onClick={() => setPicked(null)}>
-        {heads.map((h, c) => <text key={c} className="chain-head" x={12 + c * COLUMN} y="22">{h}</text>)}
+    <div ref={box} className={phone ? "chain stacked" : "chain"} tabIndex={0} role="region" aria-label="Path of the wood from farm to shipment">
+      {phone && <h2>The path of the wood</h2>}
+      <svg viewBox={`0 0 ${width} ${height}`} style={phone ? { width, height } : { minWidth: width * 0.8, maxWidth: width * 1.25, maxHeight: height }} onClick={() => setPicked(null)}>
+        {!phone && heads.map((h, c) => <text key={c} className="chain-head" x={12 + c * COLUMN} y="22">{h}</text>)}
         {drawn.map((l) => (
           <g key={`${l.from}-${l.to}`} className={`link${l.bad ? " bad" : ""}${dim(l.from, l.to)}`}>
             <path className="flow" d={l.d} strokeWidth={4 + 10 * Math.min(1, l.kg / 150)} />
@@ -164,8 +219,8 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen, a
           </g>
         ))}
         {nodes.map((n) => {
-          const { x, y, h } = place.get(n.id)!;
-          const w = n.id === "shipment" ? LAST_WIDTH : WIDTH;
+          const { x, y, w, h } = place.get(n.id)!;
+          const pad = phone ? 9 : 14;
           const rings = n.left === undefined ? 0 : new Set(sourcesBehind(ledger, n.id)).size;
           const pick = () => setPicked(picked === n.id ? null : n.id);
           return (
@@ -178,12 +233,12 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen, a
               <rect x={x} y={y} width={w} height={h} rx={14} />
               {n.left !== undefined && (
                 <>
-                  <LogEnd x={x + WIDTH - 25} y={y + h - 31} rings={rings} />
-                  <rect className="stock" x={x + 14} y={y + h - 11} width={WIDTH - 28} height="4" rx="2" />
-                  <rect className="stock-left" x={x + 14} y={y + h - 11} width={(WIDTH - 28) * n.left} height="4" rx="2" />
+                  {w > 140 && <LogEnd x={x + w - 25} y={y + h - 31} rings={rings} />}
+                  <rect className="stock" x={x + pad} y={y + h - 11} width={w - 2 * pad} height="4" rx="2" />
+                  <rect className="stock-left" x={x + pad} y={y + h - 11} width={(w - 2 * pad) * n.left} height="4" rx="2" />
                 </>
               )}
-              <foreignObject x={x + 14} y={y + 9} width={w - 26} height={h - 12}>
+              <foreignObject x={x + pad} y={y + (phone ? 6 : 9)} width={w - 2 * pad + 2} height={h - 12}>
                 <div className="node-text"><strong>{n.title}</strong>{n.lines.map((line, i) => <span key={i} className={n.left === undefined ? "" : "short"}>{line}</span>)}</div>
               </foreignObject>
             </g>

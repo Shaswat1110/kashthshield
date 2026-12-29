@@ -10,6 +10,7 @@ import { BASE } from "../site";
 import type { Farm } from "../types";
 import { verdictOf } from "../ui/FarmPanel";
 import { AREA_CORNERS, PICTURE_CREDIT, PLAIN_STYLE, RELEASES, SHOW_ESRI_PICTURES, STREET_STYLE, pictureTiles } from "./basemaps";
+import { isPhone } from "../ui/phone";
 import { cellPicture } from "./cellPicture";
 
 export interface Layers {
@@ -81,7 +82,7 @@ const AREA: [number, number, number, number] = [BOUNDS.west, BOUNDS.south, BOUND
 function flyTo(map: MapLibreMap, farm: Farm, atOnce = false) {
   const [w, s, e, n] = bbox(farm.geometry);
   const calm = atOnce || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  map.fitBounds([w, s, e, n], { padding: 90, maxZoom: 16.5, duration: calm ? 0 : 1200 });
+  map.fitBounds([w, s, e, n], { padding: isPhone() ? 28 : 90, maxZoom: 16.5, duration: calm ? 0 : 1200 });
 }
 
 export default function MapStage(props: Props) {
@@ -130,7 +131,11 @@ export default function MapStage(props: Props) {
       else p.onTap(e.lngLat.lng, e.lngLat.lat);
     });
     // On a phone the credits start folded. The (i) button opens them.
-    if (innerWidth <= 860) map.once("idle", () => box.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"));
+    if (isPhone()) {
+      const fold = () => box.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show");
+      map.once("load", fold);
+      setTimeout(fold, 2500); // a slow connection can delay "load" for a long time
+    }
     // Resizing stops a running flight, so skip it when nothing changed or the map is hidden.
     let hidden = false;
     const resize = new ResizeObserver(() => {

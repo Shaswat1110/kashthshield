@@ -16,6 +16,7 @@ import { Icon, Rings, type IconName } from "./bits";
 import ChainStage from "./ChainStage";
 import { DEMO } from "./demo";
 import { CheckDetails, FarmMark, ReviewForm, SAMPLE_REVIEW, verdictOf } from "./FarmPanel";
+import { isPhone } from "./phone";
 import HelpDialog from "./HelpDialog";
 import Hero from "./Hero";
 import ShipmentPanel from "./ShipmentPanel";
@@ -86,6 +87,8 @@ function Workspace({ demo }: { demo: boolean }) {
   const [message, setMessage] = useState("");
   const [toast, setToast] = useState<Toast | null>(null);
   const [help, setHelp] = useState(false);
+  /** On a phone the map list is folded, so it doesn't cover the farm. */
+  const [legend, setLegend] = useState(false);
   const [mapsFailed, setMapsFailed] = useState(false);
   /** What this demo step looked like at its start, to notice when the visitor changed something. */
   const [stepLedger, setStepLedger] = useState(ledger);
@@ -118,10 +121,6 @@ function Workspace({ demo }: { demo: boolean }) {
   useEffect(() => {
     if (!demo) saveWork({ farms, ledger, product });
   }, [demo, farms, ledger, product]);
-
-  useEffect(() => {
-    panel.current?.scrollTo({ top: 0 });
-  }, [view, selectedId, reviewing, step]);
 
   useEffect(() => {
     if (!toast) return;
@@ -270,6 +269,12 @@ function Workspace({ demo }: { demo: boolean }) {
 
   const home = screen === "list" && farms.length === 0;
 
+  // A new screen starts at its top. On a phone the whole page scrolls, on a computer only the panel.
+  useEffect(() => {
+    if (isPhone()) scrollTo({ top: 0, behavior: "instant" });
+    else panel.current?.scrollTo({ top: 0 });
+  }, [screen, step, editing]);
+
   return (
     <div className={`app view-${view}${demo ? " in-demo" : ""}${home ? " home" : ""}`}>
       <header>
@@ -299,7 +304,10 @@ function Workspace({ demo }: { demo: boolean }) {
             onPickFarm={pick}
             onMoveCorner={moveCorner}
           />
-          <fieldset className="layers">
+          <button type="button" className="layers-button" aria-expanded={legend} aria-controls="layers" onClick={() => setLegend(!legend)}>
+            <span className="swatches" aria-hidden="true"><i style={{ background: CELL_COLOURS.forest }} /><i style={{ background: CELL_COLOURS.later }} /><i style={{ background: CELL_COLOURS.both }} /></span>Map colours
+          </button>
+          <fieldset id="layers" className={legend ? "layers shown" : "layers"}>
             <legend className="hidden-text">Show on the map</legend>
             {SHOW_ESRI_PICTURES && <label><input type="checkbox" checked={layers.satellite} onChange={() => toggle("satellite")} /><i className="photo" />Satellite picture</label>}
             <label><input type="checkbox" checked={layers.forest} onChange={() => toggle("forest")} /><i style={{ background: CELL_COLOURS.forest }} />Forest in 2020</label>
