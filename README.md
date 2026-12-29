@@ -2,11 +2,11 @@
 
 **[Open the app](https://shaswat1110.github.io/kashthshield/)** or **[start with the demo](https://shaswat1110.github.io/kashthshield/#demo=1)**
 
-**Know where the wood came from.** KashthShield helps a wood exporter in Saharanpur look into satellite deforestation warnings, and keeps unexplained wood out of a shipment to the European Union (EU).
+**See where your wood really came from.** KashthShield helps a wood exporter in Saharanpur look into satellite deforestation warnings, and keeps unexplained wood out of a shipment to the European Union (EU).
 
 Built for Hack Uttar Pradesh 2026.
 
-![The path of the wood from farm to shipment. Wood without papers is red and blocks the shipment.](docs/wood-path.png)
+![First screen of the app: see where your wood really came from](docs/home.jpg)
 
 ## The problem
 
@@ -19,6 +19,8 @@ The EU's deforestation rules ask for the location of the land where wood was gro
 3. **Track the wood.** Weights are followed from log to finished batch. If unknown wood is mixed into a batch, the whole batch stays blocked.
 4. **Check the shipment.** Only when every source is explained can you download the farm location file (GeoJSON) and make a passport.
 5. **Verify a passport.** The buyer scans a QR code. If one number was changed after signing, the check fails.
+
+![The path of the wood from farm to shipment. Wood without papers is red and blocks the shipment.](docs/wood-path.png)
 
 The app starts empty and keeps your farms and wood in your own browser. Tap **Demo** for a seven-step tour with sample data. The demo never touches your own work.
 
