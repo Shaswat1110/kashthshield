@@ -88,6 +88,6 @@ We compared the maps with labels made from dated pictures of 40 spots. The fores
 | [Esri World Imagery Wayback](https://livingatlas.arcgis.com/wayback/) | Dated pictures, loaded live with credit and not stored here |
 | [OpenFreeMap](https://openfreemap.org), OpenMapTiles, OpenStreetMap contributors | Street map |
 
-React, TypeScript, Vite, MapLibre GL JS, geotiff.js, Turf, TweetNaCl, qrcode, Vitest and the Anek Latin font (SIL Open Font License).
+React, TypeScript, Vite, MapLibre GL JS, geotiff.js, Turf, TweetNaCl, qrcode, Vitest and the Commissioner and Crimson Pro fonts (SIL Open Font License).
 
 We used AI coding tools (Claude Code, and Codex for review) to help build and test this project.

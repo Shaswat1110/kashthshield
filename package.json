@@ -10,7 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/anek-latin": "^6.0.1",
+    "@fontsource-variable/commissioner": "^6.0.1",
+    "@fontsource-variable/crimson-pro": "^6.0.1",
     "@turf/turf": "^7.5.1",
     "geotiff": "^3.0.5",
     "maplibre-gl": "^6.23.1",

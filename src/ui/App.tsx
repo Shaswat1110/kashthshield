@@ -1,5 +1,5 @@
 import type { Polygon, Position } from "geojson";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { LedgerError, gate as checkGate } from "../batches/ledger";
 import { checkFarm, geometryKey, shapeProblems, squareAround } from "../check/checkFarm";
 import { loadMaps } from "../check/maps";
@@ -65,6 +65,19 @@ const demoLayers = (step: number): Layers => {
   const satellite = Boolean(DEMO[step].satellite) && SHOW_ESRI_PICTURES;
   return { forest: !satellite, loss: !satellite, satellite };
 };
+
+/** What the buyer receives, with the real numbers of the sample farm in the south. */
+const PassportCard = () => (
+  <section className="passport-card" aria-label="Example passport">
+    <div><span><strong>Wood passport</strong><small>Example of what your buyer gets</small></span><FarmMark verdict="clear" /></div>
+    <dl>
+      <div><dt>Forest cleared</dt><dd>0%</dd></div>
+      <div><dt>Farm size</dt><dd>4.0 ha</dd></div>
+      <div><dt>Wood</dt><dd>100 kg</dd></div>
+    </dl>
+    <svg viewBox="0 0 300 40" aria-hidden="true"><path d="M8 28C70 28 80 10 150 10s80 18 142 18" /><circle cx="8" cy="28" r="6" /><circle cx="150" cy="10" r="6" /><circle cx="292" cy="28" r="6" /></svg>
+  </section>
+);
 
 function Workspace({ demo }: { demo: boolean }) {
   const [step, setStep] = useState(() => demoStep() ?? 0);
@@ -267,16 +280,18 @@ function Workspace({ demo }: { demo: boolean }) {
   const canEdit = !locked && (editing || (selected?.check && selected.check.status !== "high"));
   const screen = view !== "farms" ? view : drawing ? "drawing" : preview ? "preview" : selected ? `${selected.id}${reviewing}` : "list";
 
+  const home = screen === "list" && farms.length === 0;
+
   return (
-    <div className={`app view-${view}${demo ? " in-demo" : ""}`}>
+    <div className={`app view-${view}${demo ? " in-demo" : ""}${home ? " home" : ""}`}>
       <header>
-        <img src={`${BASE}icon.svg`} alt="" width="54" height="54" />
+        <img src={`${BASE}mark.svg`} alt="" width="54" height="54" />
         <div>
           <h1>KashthShield</h1>
           <p>{demo ? "Demo with sample data" : "Know where it grew"}</p>
         </div>
-        <button type="button" className="round ghost" aria-label="What the words mean" title="What the words mean" onClick={() => setHelp(true)}><Icon name="help" size={22} /></button>
-        <button type="button" className="demo-button" onClick={demo ? closeDemo : openDemo}><Icon name={demo ? "close" : "play"} size={18} />{demo ? "Exit demo" : "Demo"}</button>
+        <button type="button" className="round glass" aria-label="What the words mean" title="What the words mean" onClick={() => setHelp(true)}><Icon name="help" size={22} /></button>
+        <button type="button" className="gold demo-button" onClick={demo ? closeDemo : openDemo}><Icon name={demo ? "close" : "play"} size={18} />{demo ? "Exit demo" : "Demo"}</button>
       </header>
 
       <main className="stage">
@@ -308,7 +323,7 @@ function Workspace({ demo }: { demo: boolean }) {
       {demo && (
         <section className="demo" aria-label="Demo guide">
           <div className="demo-steps" role="group" aria-label="Demo steps">
-            {DEMO.map((s, i) => <button key={s.title} type="button" aria-label={`Step ${i + 1}: ${s.title}`} aria-current={i === step ? "step" : undefined} className={i < step ? "done" : ""} onClick={() => goTo(i)} />)}
+            {DEMO.map((s, i) => <button key={s.title} type="button" aria-label={`Step ${i + 1}: ${s.title}`} aria-current={i === step ? "step" : undefined} className={i < step ? "flat done" : "flat"} onClick={() => goTo(i)} />)}
           </div>
           <div className="demo-words" aria-live="polite" key={step}>
             <h2>{start.title}</h2>
@@ -317,15 +332,15 @@ function Workspace({ demo }: { demo: boolean }) {
           <div className="actions">
             {wandered && <button type="button" onClick={() => goTo(step)}><Icon name="undo" />Reset step</button>}
             {step > 0 && !wandered && <button type="button" className="round" aria-label="Previous step" onClick={() => goTo(step - 1)}><Icon name="back" /></button>}
-            {step < DEMO.length - 1 ? <button type="button" className="primary" onClick={() => goTo(step + 1)}>Next<Icon name="next" /></button> : <button type="button" className="primary" onClick={closeDemo}>Use the real app</button>}
+            {step < DEMO.length - 1 ? <button type="button" className="gold" onClick={() => goTo(step + 1)}>Next<Icon name="next" /></button> : <button type="button" className="gold" onClick={closeDemo}>Use the real app</button>}
           </div>
         </section>
       )}
 
       <aside>
-        <nav aria-label="Steps">
+        <nav aria-label="Steps" style={{ "--at": VIEWS.findIndex(([id]) => id === view) } as CSSProperties}>
           {VIEWS.map(([id, label, icon]) => (
-            <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => show(id)}>
+            <button key={id} type="button" className="flat" aria-current={view === id ? "page" : undefined} onClick={() => show(id)}>
               <Icon name={icon} />{label}
               {id === "shipment" && gate.items.length > 0 && <span className={gate.open ? "dot open" : "dot shut"} aria-label={gate.open ? "ready" : "blocked"} />}
             </button>
@@ -408,15 +423,17 @@ function Workspace({ demo }: { demo: boolean }) {
               </>
             ) : (
               <>
-                <h2 className="welcome">Show your buyer where the wood grew</h2>
+                <h2 className="welcome">See where your wood really came from</h2>
+                <p className="lead">Check if the source is authentic: from the farm, through the workshop, to your buyer.</p>
                 <ol className="road">
                   <li><Icon name="farm" size={24} /><span><strong>Check the farm</strong>Was forest cleared there?</span></li>
                   <li><Icon name="wood" size={24} /><span><strong>Track the wood</strong>Which farm is in which batch?</span></li>
                   <li><Icon name="truck" size={24} /><span><strong>Send it</strong>Give the buyer a passport.</span></li>
                 </ol>
-                <button type="button" className="primary wide" onClick={startDrawing}><Icon name="plus" />Draw your first farm</button>
-                <button type="button" className="wide" onClick={openDemo}><Icon name="play" />See how it works</button>
+                <button type="button" className="gold wide" onClick={startDrawing}><Icon name="plus" />Draw your first farm</button>
+                <button type="button" className="glass wide" onClick={openDemo}><Icon name="play" />See how it works</button>
                 <p className="quiet">Or tap anywhere on the map for a quick look.</p>
+                <PassportCard />
               </>
             ))}
 

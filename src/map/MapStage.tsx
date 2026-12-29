@@ -62,7 +62,7 @@ function addLayers(map: MapLibreMap) {
   }
   const [a, b, c, d] = AREA_CORNERS;
   map.addSource("area", { type: "geojson", data: outline({ type: "LineString", coordinates: [a, b, c, d, a] }) });
-  map.addLayer({ id: "area", type: "line", source: "area", paint: { "line-color": "#3b1f2b", "line-width": 1.5, "line-dasharray": [4, 3] } });
+  map.addLayer({ id: "area", type: "line", source: "area", paint: { "line-color": "#163828", "line-width": 1.5, "line-dasharray": [4, 3] } });
 
   for (const id of ["farms", "preview", "drawing"]) map.addSource(id, { type: "geojson", data: EMPTY });
   const colour = STATUS_COLOUR as unknown as string;
