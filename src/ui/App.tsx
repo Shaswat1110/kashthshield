@@ -17,6 +17,7 @@ import ChainStage from "./ChainStage";
 import { DEMO } from "./demo";
 import { CheckDetails, FarmMark, ReviewForm, SAMPLE_REVIEW, verdictOf } from "./FarmPanel";
 import HelpDialog from "./HelpDialog";
+import Hero from "./Hero";
 import ShipmentPanel from "./ShipmentPanel";
 import { emptyWork, loadWork, saveWork } from "./store";
 import WoodPanel, { type Change } from "./WoodPanel";
@@ -65,19 +66,6 @@ const demoLayers = (step: number): Layers => {
   const satellite = Boolean(DEMO[step].satellite) && SHOW_ESRI_PICTURES;
   return { forest: !satellite, loss: !satellite, satellite };
 };
-
-/** What the buyer receives, with the real numbers of the sample farm in the south. */
-const PassportCard = () => (
-  <section className="passport-card" aria-label="Example passport">
-    <div><span><strong>Wood passport</strong><small>Example of what your buyer gets</small></span><FarmMark verdict="clear" /></div>
-    <dl>
-      <div><dt>Forest cleared</dt><dd>0%</dd></div>
-      <div><dt>Farm size</dt><dd>4.0 ha</dd></div>
-      <div><dt>Wood</dt><dd>100 kg</dd></div>
-    </dl>
-    <svg viewBox="0 0 300 40" aria-hidden="true"><path d="M8 28C70 28 80 10 150 10s80 18 142 18" /><circle cx="8" cy="28" r="6" /><circle cx="150" cy="10" r="6" /><circle cx="292" cy="28" r="6" /></svg>
-  </section>
-);
 
 function Workspace({ demo }: { demo: boolean }) {
   const [step, setStep] = useState(() => demoStep() ?? 0);
@@ -294,6 +282,8 @@ function Workspace({ demo }: { demo: boolean }) {
         <button type="button" className="gold demo-button" onClick={demo ? closeDemo : openDemo}><Icon name={demo ? "close" : "play"} size={18} />{demo ? "Exit demo" : "Demo"}</button>
       </header>
 
+      {home && <Hero onDraw={startDrawing} onDemo={openDemo} />}
+
       <main className="stage">
         <div className="stage-map" hidden={view !== "farms" || Boolean(showReview)}>
           <MapStage
@@ -302,6 +292,7 @@ function Workspace({ demo }: { demo: boolean }) {
             cells={previewCells ?? (selected ? (cells[selected.id] ?? null) : null)}
             preview={preview?.geometry ?? null}
             layers={layers}
+            inPage={home}
             drawing={drawing}
             editing={editing}
             onTap={tap}
@@ -315,6 +306,7 @@ function Workspace({ demo }: { demo: boolean }) {
             <label><input type="checkbox" checked={layers.loss} onChange={() => toggle("loss")} /><i style={{ background: CELL_COLOURS.later }} />Trees lost later</label>
             <p><i style={{ background: CELL_COLOURS.both }} />Cleared forest</p>
           </fieldset>
+          {home && <p className="map-hint">Tap the map for a quick look</p>}
         </div>
         {showReview && <ReviewStage key={selected.id} farm={selected} knownDates={KNOWN_PICTURE_DATES[selected.id]} onDates={saveDates} />}
         {view !== "farms" && <ChainStage farms={farms} ledger={ledger} clearanceOf={clearanceOf} shipmentOpen={gate.open} atEnd={view === "shipment"} />}
@@ -405,7 +397,7 @@ function Workspace({ demo }: { demo: boolean }) {
               </>
             ))}
 
-            {view === "farms" && !drawing && !preview && !selected && (farms.length ? (
+            {view === "farms" && !drawing && !preview && !selected && farms.length > 0 && (
               <>
                 <h2>Where did the wood grow?</h2>
                 <ul className="farm-list">
@@ -421,21 +413,7 @@ function Workspace({ demo }: { demo: boolean }) {
                 <button type="button" className="primary wide" onClick={startDrawing}><Icon name="plus" />Draw a farm</button>
                 <p className="quiet">Or tap anywhere on the map for a quick look.</p>
               </>
-            ) : (
-              <>
-                <h2 className="welcome">See where your wood really came from</h2>
-                <p className="lead">Check if the source is authentic: from the farm, through the workshop, to your buyer.</p>
-                <ol className="road">
-                  <li><Icon name="farm" size={24} /><span><strong>Check the farm</strong>Was forest cleared there?</span></li>
-                  <li><Icon name="wood" size={24} /><span><strong>Track the wood</strong>Which farm is in which batch?</span></li>
-                  <li><Icon name="truck" size={24} /><span><strong>Send it</strong>Give the buyer a passport.</span></li>
-                </ol>
-                <button type="button" className="gold wide" onClick={startDrawing}><Icon name="plus" />Draw your first farm</button>
-                <button type="button" className="glass wide" onClick={openDemo}><Icon name="play" />See how it works</button>
-                <p className="quiet">Or tap anywhere on the map for a quick look.</p>
-                <PassportCard />
-              </>
-            ))}
+            )}
 
             {view === "wood" && <WoodPanel farms={farms} ledger={ledger} clearanceOf={clearanceOf} change={change} />}
             {view === "shipment" && <ShipmentPanel farms={farms} ledger={ledger} gate={gate} clearanceOf={clearanceOf} product={product} setProduct={demo ? undefined : setProduct} change={change} onPassport={() => setToast(null)} />}

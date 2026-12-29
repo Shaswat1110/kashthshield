@@ -27,6 +27,8 @@ interface Props {
   /** Corners placed so far, or null when the user isn't drawing. */
   drawing: Position[] | null;
   editing: boolean;
+  /** The map is part of a page that scrolls, so a plain scroll must move the page and not the map. */
+  inPage: boolean;
   onTap: (lon: number, lat: number) => void;
   onPickFarm: (id: string) => void;
   onMoveCorner: (geometry: Polygon) => void;
@@ -83,7 +85,7 @@ function flyTo(map: MapLibreMap, farm: Farm, atOnce = false) {
 }
 
 export default function MapStage(props: Props) {
-  const { farms, selected, cells, preview, layers, drawing, editing } = props;
+  const { farms, selected, cells, preview, layers, drawing, editing, inPage } = props;
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const latest = useRef(props);
@@ -196,6 +198,12 @@ export default function MapStage(props: Props) {
     map.addSource("cells", { type: "image", ...cellPicture(cells) });
     map.addLayer({ id: "cells", type: "raster", source: "cells", paint: { "raster-resampling": "nearest", "raster-fade-duration": 0 } }, "farms-halo");
   }, [cells, ready]);
+
+  useEffect(() => {
+    const gestures = mapRef.current?.cooperativeGestures;
+    if (inPage) gestures?.enable();
+    else gestures?.disable();
+  }, [inPage]);
 
   const selectedId = selected?.id;
   const lastSelected = useRef(selectedId);

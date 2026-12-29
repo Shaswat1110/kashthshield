@@ -133,22 +133,30 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .toast { pointer-events: none; position: absolute; left: 16px; width: 398px; bottom: 16px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 10px 8px 18px; border-radius: 16px; background: linear-gradient(135deg, #265934, #0e2419); color: #fff; box-shadow: 0 8px 24px #0e241966; animation: lift 0.35s var(--spring); }
 .toast button { pointer-events: auto; --fill: #ffffff24; --drop: none; min-height: 38px; color: #fff; }
 
-/* First screen of the real app: a green column beside the map, with slow light and growth rings behind the words */
-.home aside { border: 0; background: #0e2419; color: #fff; }
-.home .screen::before { content: ""; position: absolute; z-index: -1; left: -220px; top: -260px; width: 820px; height: 820px; background: radial-gradient(circle at 62% 42%, #6fb05a99, #2f8f6b4d 38%, transparent 66%), radial-gradient(circle at 34% 72%, #e9b7654d, transparent 40%); animation: drift 14s ease-in-out infinite alternate; }
-.home .screen::after { content: ""; position: absolute; z-index: -1; left: 130px; top: 210px; width: 820px; height: 780px; border-radius: 48% 52% 50% 50%; background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 25px, #f3dda81c 26px 28px); animation: drift 24s ease-in-out infinite alternate-reverse; }
-.home .screen { position: relative; isolation: isolate; overflow: clip; min-height: 100%; padding: 30px 24px 32px; gap: 20px; background: linear-gradient(165deg, #1f5233, #163828 45%, #0e2419); }
-.home :focus-visible { outline-color: #fff; }
-.home .quiet { color: #dce8dc; }
-.welcome { font-size: 2.5rem; line-height: 1; }
-.lead { font-size: 1.06rem; color: #e6efe6; text-wrap: pretty; }
-.road { position: relative; display: grid; gap: 16px; }
-.road::before { content: ""; position: absolute; left: 22px; top: 22px; bottom: 22px; width: 3px; background: linear-gradient(#fbe2b0, #dfa34966); }
-.road li { position: relative; display: flex; align-items: center; gap: 14px; color: #dce8dc; }
-.road li > .icon { box-sizing: content-box; padding: 11px; border-radius: 50%; background: var(--gold); color: #1f2a20; }
-.road strong { display: block; font-size: 1.06rem; font-weight: 640; color: #fff; }
-/* An example of what the buyer gets. Short windows have no room for it. */
-.passport-card { display: grid; gap: 12px; padding: 16px 18px; border-radius: 22px; background: linear-gradient(145deg, #ffffff2e, #ffffff12); box-shadow: inset 0 0 0 1px #ffffff40, 0 26px 50px -24px #000c; }
+/* First screen of the real app. This page scrolls: opening band, three steps, then a map almost as tall as the window. */
+.app.home { height: auto; min-height: 100dvh; grid-template: "header" 76px "hero" auto "road" auto "stage" calc(100dvh - 182px) "side" 0 / minmax(0, 1fr); }
+.home header { position: sticky; top: 0; z-index: 4; }
+.home nav { position: fixed; z-index: 5; }
+.home aside { border: 0; }
+.home .panel:not(:has(.banner)) { display: none; }
+.home .toast { position: fixed; }
+.hero { grid-area: hero; position: relative; isolation: isolate; overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: center; gap: 48px; padding: 52px max(32px, 50vw - 590px) 96px; color: #fff; background: var(--canopy); }
+/* Slow light, and the growth rings of a cut log */
+.hero::before { content: ""; position: absolute; z-index: -1; inset: -60%; background: radial-gradient(28% 30% at 68% 36%, #6fb05aa6, transparent), radial-gradient(24% 28% at 34% 66%, #e9b76566, transparent), radial-gradient(22% 28% at 52% 52%, #2f8f6b80, transparent); animation: drift 12s ease-in-out infinite alternate; }
+.hero::after { content: ""; position: absolute; z-index: -1; right: max(-260px, 50vw - 960px); top: 50%; width: 1080px; height: 1000px; margin-top: -500px; border-radius: 48% 52% 50% 50%; background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 25px, #f3dda82b 26px 28px); -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent); animation: rings 26s ease-in-out infinite alternate; }
+.hero :focus-visible { outline-color: #fff; }
+.hero-words { display: grid; gap: 18px; animation: lift 0.7s var(--settle) backwards; }
+.hero h2 { font-size: clamp(2.6rem, 4.6vw, 4rem); line-height: 0.98; }
+.hero-words p { max-width: 32em; font-size: 1.14rem; color: #e6efe6; text-wrap: pretty; }
+.hero-words button { min-height: 52px; padding-inline: 22px; font-size: 1.05rem; }
+.road { grid-area: road; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: -44px 0 14px; padding: 0 max(32px, 50vw - 590px); }
+.road li { display: flex; align-items: center; gap: 14px; padding: 15px 18px; border-radius: 20px; background: linear-gradient(#fff, #f6faf4); box-shadow: 0 14px 30px -18px #0e2419a6, inset 0 0 0 1px var(--line); color: var(--muted); animation: lift 0.6s 0.12s var(--settle) backwards; }
+.road li:nth-child(2) { animation-delay: 0.2s; }
+.road li:nth-child(3) { animation-delay: 0.28s; }
+.road li > .icon { flex: none; box-sizing: content-box; padding: 11px; border-radius: 50%; background: linear-gradient(135deg, #3f8a4c, #163828); color: #fbe2b0; }
+.road strong { display: block; font-size: 1.06rem; font-weight: 640; color: var(--ink); }
+/* An example of what the buyer gets */
+.passport-card { display: grid; gap: 14px; padding: 22px 24px; border-radius: 24px; background: linear-gradient(145deg, #ffffff2e, #ffffff12); box-shadow: inset 0 0 0 1px #ffffff40, 0 26px 50px -24px #000c; animation: float 7s ease-in-out infinite; }
 .passport-card > div { display: flex; justify-content: space-between; align-items: center; }
 .passport-card strong { font: 700 1.3rem var(--serif); }
 .passport-card small { color: #ecd3a2; }
@@ -158,9 +166,9 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .passport-card > svg { width: 100%; overflow: visible; }
 .passport-card > svg path { fill: none; stroke: var(--sand); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 9; animation: run-card 1s linear infinite; }
 .passport-card > svg circle { fill: var(--sand); }
-@media (min-width: 861px) and (max-height: 899px) { .screen > .passport-card { display: none; } }
 
 /* Map */
+.maplibregl-cooperative-gesture-screen { background: #0e241966 !important; font-family: inherit; font-size: 1.1rem !important; font-weight: 600; }
 .no-map { display: grid; place-content: center; padding: 24px; }
 .layers { position: absolute; top: 14px; left: 14px; display: grid; gap: 9px; padding: 12px 16px; background: #fff; border-radius: 16px; box-shadow: 0 8px 24px -12px #0e241980; animation: lift 0.6s 0.2s var(--settle) backwards; }
 .layers label, .layers p { display: flex; align-items: center; gap: 9px; font-weight: 520; font-size: 0.97rem; }
@@ -168,6 +176,7 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .layers p { padding-top: 9px; border-top: 1.5px solid var(--line); }
 .layers i { width: 15px; height: 15px; border-radius: 5px; }
 .layers .photo { background: linear-gradient(135deg, #7d9468 50%, #b79f79 50%); }
+.map-hint { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); padding: 8px 18px; border-radius: 20px; background: var(--pine); color: #fff; font-weight: 600; white-space: nowrap; pointer-events: none; }
 .corner-handle { width: 24px; height: 24px; background: #fff; border: 5px solid var(--blue); border-radius: 50%; cursor: grab; }
 .maplibregl-ctrl-attrib { font-family: inherit; }
 .maplibregl-ctrl-group { border-radius: 14px !important; overflow: hidden; }
@@ -297,7 +306,8 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .chain-key span { margin-left: 8px; }
 
 /* Demo guide: a strip of its own, so the app above it looks exactly like the real one */
-.demo { grid-area: guide; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 22px; padding: 8px 22px 16px; background: linear-gradient(110deg, #163828, #265934 70%, #1c452d); color: #fff; }
+.demo { grid-area: guide; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 22px; padding: 8px 22px 16px; background: linear-gradient(110deg, #163828, #265934 70%, #1c452d); color: #fff; position: relative; isolation: isolate; overflow: clip; }
+.demo::after { content: ""; position: absolute; z-index: -1; right: -120px; top: -330px; width: 760px; height: 700px; border-radius: 48% 52% 50% 50%; background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 25px, #f3dda81f 26px 28px); pointer-events: none; }
 .demo-steps { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 0 -4px; }
 .demo-steps button { min-height: 26px; padding: 0; --fill: none; --drop: none; }
 .demo-steps button::before { content: ""; width: 100%; height: 6px; border-radius: 3px; background: #ffffff38; transition: background 0.3s; }
@@ -351,6 +361,8 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes ring { 0% { opacity: 0; transform: scale(0.6); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1.08); } }
 .rings circle { transform-origin: 24px 24px; }
+@keyframes float { 50% { transform: translateY(-9px); } }
+@keyframes rings { from { transform: scale(0.94) rotate(-5deg); } to { transform: scale(1.07) rotate(7deg); } }
 @keyframes run-card { to { stroke-dashoffset: -10; } }
 @keyframes drift { from { transform: translate3d(-6%, -4%, 0); } to { transform: translate3d(7%, 5%, 0) rotate(14deg); } }
 @keyframes run { to { stroke-dashoffset: -14; } }
@@ -373,9 +385,15 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .panel { overflow: visible; }
   .screen { padding: 18px 16px 32px; }
   .toast { position: fixed; bottom: 12px; right: 16px; width: auto; }
-  .home .screen { padding: 24px 18px 34px; }
+  .app.home { grid-template: "header" auto "side" auto "hero" auto "road" auto "stage" 62dvh / minmax(0, 1fr); }
+  .home nav { position: relative; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 26px; padding: 30px 18px 66px; }
+  .hero::after { right: -520px; top: 62%; }
+  .hero-words button { width: 100%; }
+  .road { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 14px; }
 
   .in-demo .toast { bottom: 176px; }
+  .map-hint { top: auto; bottom: 46px; }
   .layers { top: 8px; left: 8px; gap: 5px; padding: 8px 12px; }
   .layers label, .layers p { font-size: 0.86rem; }
   .chain { padding: 12px; align-content: start; justify-items: start; }
