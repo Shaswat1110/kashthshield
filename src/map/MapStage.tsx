@@ -74,6 +74,8 @@ function addLayers(map: MapLibreMap) {
   map.addLayer({ id: "drawing-points", type: "circle", source: "drawing", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 6, "circle-color": "#ffffff", "circle-stroke-color": "#1d4f91", "circle-stroke-width": 3 } });
 }
 
+const AREA: [number, number, number, number] = [BOUNDS.west, BOUNDS.south, BOUNDS.east, BOUNDS.north];
+
 function flyTo(map: MapLibreMap, farm: Farm, atOnce = false) {
   const [w, s, e, n] = bbox(farm.geometry);
   const calm = atOnce || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -95,7 +97,7 @@ export default function MapStage(props: Props) {
       map = new maplibregl.Map({
       container: box.current!,
       style: STREET_STYLE,
-      bounds: [BOUNDS.west, BOUNDS.south, BOUNDS.east, BOUNDS.north],
+      bounds: AREA,
       fitBoundsOptions: { padding: 20 },
       maxZoom: 18.5,
       dragRotate: false,
@@ -196,10 +198,19 @@ export default function MapStage(props: Props) {
   }, [cells, ready]);
 
   const selectedId = selected?.id;
+  const lastSelected = useRef(selectedId);
   useEffect(() => {
-    if (!selected || !mapRef.current) return;
-    mapRef.current.resize(); // the map may have been hidden behind another screen
-    flyTo(mapRef.current, selected);
+    const map = mapRef.current;
+    if (!map) return;
+    const before = lastSelected.current;
+    lastSelected.current = selectedId;
+    if (!selected) {
+      // Back to the list of farms: show the whole area again, unless the visitor is looking at a spot or drawing.
+      if (before && !preview && !drawing) map.fitBounds(AREA, { padding: 20, duration: 900 });
+      return;
+    }
+    map.resize(); // the map may have been hidden behind another screen
+    flyTo(map, selected);
     // Only fly when another farm is picked, not on every edit.
   }, [selectedId]);
 
