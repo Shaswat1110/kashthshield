@@ -4,7 +4,7 @@ import { FarmMark } from "./FarmPanel";
 /** What the buyer receives, with the real numbers of the sample farm in the south. */
 const PassportCard = () => (
   <section className="passport-card" aria-label="Example passport">
-    <div><span><strong>Wood passport</strong><small>Example of what your buyer gets</small></span><FarmMark verdict="clear" /></div>
+    <div><span><strong>Wood passport</strong><small>Example<span className="wide-only"> of what your buyer gets</span></small></span><FarmMark verdict="clear" /></div>
     <dl>
       <div><dt>Forest cleared</dt><dd>0%</dd></div>
       <div><dt>Farm size</dt><dd>4.0 ha</dd></div>
@@ -30,9 +30,9 @@ export default function Hero({ onDraw, onDemo }: { onDraw: () => void; onDemo: (
         <PassportCard />
       </section>
       <ol className="road">
-        <li><Icon name="farm" size={24} /><span><strong>Check the farm</strong>Was forest cleared there?</span></li>
-        <li><Icon name="wood" size={24} /><span><strong>Track the wood</strong>Which farm is in which batch?</span></li>
-        <li><Icon name="truck" size={24} /><span><strong>Send it</strong>Give the buyer a passport.</span></li>
+        <li><Icon name="farm" size={24} /><span><strong>Check the farm</strong><span className="wide-only">Was forest cleared there?</span></span></li>
+        <li><Icon name="wood" size={24} /><span><strong>Track the wood</strong><span className="wide-only">Which farm is in which batch?</span></span></li>
+        <li><Icon name="truck" size={24} /><span><strong>Send it</strong><span className="wide-only">Give the buyer a passport.</span></span></li>
       </ol>
     </>
   );

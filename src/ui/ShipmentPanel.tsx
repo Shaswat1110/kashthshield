@@ -1,3 +1,4 @@
+import Fold from "./Fold";
 import { useEffect, useState } from "react";
 import { addToShipment, lotStatus, remainingKg, removeFromShipment, type Gate } from "../batches/ledger";
 import { shipmentDraftUrl, shipmentLocationFile } from "../export/shipment";
@@ -109,7 +110,8 @@ export default function ShipmentPanel({ farms, ledger, gate, clearanceOf, produc
 
       {spare.length > 0 && (
         <section>
-          <h3>Wood you can add</h3>
+          <h3 className="wide-only">Wood you can add</h3>
+          <Fold title="Wood you can add" startOpen={empty}>
           <ul className="lots">
             {spare.map(({ lot, left }) => {
               const { clearance } = lotStatus(ledger, lot.id, clearanceOf);
@@ -124,6 +126,7 @@ export default function ShipmentPanel({ farms, ledger, gate, clearanceOf, produc
               );
             })}
           </ul>
+          </Fold>
         </section>
       )}
       {empty && !spare.length && <p className="empty">First record your wood in the Wood tab.</p>}
@@ -131,7 +134,7 @@ export default function ShipmentPanel({ farms, ledger, gate, clearanceOf, produc
       {(!empty || !setProduct) && (
         <section>
           <h3>For the buyer</h3>
-          {setProduct ? <ProductForm product={product} setProduct={setProduct} /> : <p>{product.title}, {product.speciesCommon.toLowerCase()} wood</p>}
+          {setProduct ? <ProductForm product={product} setProduct={setProduct} /> : <p className="wide-only">{product.title}, {product.speciesCommon.toLowerCase()} wood</p>}
           <div className="split">
             <button type="button" className="primary" disabled={!gate.open || gaps.length > 0} onClick={makePassport}><Icon name="qr" />Make passport</button>
             <button type="button" disabled={!gate.open} onClick={saveFile}><Icon name="download" />Farm locations</button>
@@ -154,7 +157,7 @@ export default function ShipmentPanel({ farms, ledger, gate, clearanceOf, produc
       {!setProduct && (
         <section className="card">
           <h3>Try to cheat a signed passport</h3>
-          <p>Change its weight and see if the check notices.</p>
+          <p className="wide-only">Change its weight and see if the check notices.</p>
           <div className="split">
             <a className="button primary" href={`${BASE}p/sample-reviewed`}><Icon name="eye" />With a review</a>
             <a className="button" href={`${BASE}p/sample-clean`}><Icon name="check" />No warnings</a>

@@ -327,7 +327,7 @@ function Workspace({ demo }: { demo: boolean }) {
           </div>
           <div className="demo-words" aria-live="polite" key={step}>
             <h2>{start.title}</h2>
-            <p>{wandered ? "You're exploring on your own. Go back to this step at any time." : start.text}</p>
+            <p className="wide-only">{wandered ? "You're exploring on your own. Go back to this step at any time." : start.text}</p>
           </div>
           <div className="actions">
             {wandered && <button type="button" onClick={() => goTo(step)}><Icon name="undo" />Reset step</button>}
@@ -373,7 +373,7 @@ function Workspace({ demo }: { demo: boolean }) {
               <>
                 <button type="button" className="back" onClick={() => pick(null)}><Icon name="back" />All farms</button>
                 <h2>Quick look</h2>
-                <p>Only the land inside the dashed square. Draw a farm to save a result.</p>
+                <p className="wide-only">Only the land inside the dashed square. Draw a farm to save a result.</p>
                 {preview.check ? <CheckDetails check={preview.check} preview /> : <Rings>Checking the maps</Rings>}
                 <button type="button" className="primary wide" onClick={startDrawing}><Icon name="edit" />Draw a farm here</button>
               </>
@@ -400,8 +400,8 @@ function Workspace({ demo }: { demo: boolean }) {
                   {!selected.sample && !locked && <button type="button" className="danger" onClick={() => deleteFarm(selected)}><Icon name="trash" />Delete farm</button>}
                 </div>
                 {editing && <p className="quiet">Drag a corner on the map. We check the farm again each time.</p>}
-                {!editing && locked && <p className="quiet"><Icon name="lock" size={16} /> The outline is locked, because wood from this farm is already recorded.</p>}
-                {!editing && !locked && selected.check?.status === "high" && <p className="quiet"><Icon name="lock" size={16} /> The outline is locked, so nobody can move it away from the cleared land.</p>}
+                {!editing && locked && <p className="quiet wide-only"><Icon name="lock" size={16} /> The outline is locked, because wood from this farm is already recorded.</p>}
+                {!editing && !locked && selected.check?.status === "high" && <p className="quiet wide-only"><Icon name="lock" size={16} /> The outline is locked, so nobody can move it away from the cleared land.</p>}
               </>
             ))}
 
@@ -412,14 +412,14 @@ function Workspace({ demo }: { demo: boolean }) {
                   {farms.map((f) => (
                     <li key={f.id}>
                       <button type="button" onClick={() => pick(f.id)}>
-                        <span><strong>{f.name || "Farm"}</strong><span>{f.producer || "Grower not recorded"}</span></span>
+                        <span><strong>{f.name || "Farm"}</strong><span className="wide-only">{f.producer || "Grower not recorded"}</span></span>
                         <FarmMark verdict={verdictOf(f)} />
                       </button>
                     </li>
                   ))}
                 </ul>
                 <button type="button" className="primary wide" onClick={startDrawing}><Icon name="plus" />Draw a farm</button>
-                <p className="quiet">Or tap anywhere on the map for a quick look.</p>
+                <p className="quiet wide-only">Or tap anywhere on the map for a quick look.</p>
               </>
             )}
 

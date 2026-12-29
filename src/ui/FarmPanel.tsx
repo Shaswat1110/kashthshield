@@ -3,6 +3,7 @@ import { MAP_DATES } from "../check/checkFarm";
 import { CELL_COLOURS } from "../map/cellPicture";
 import type { CheckResult, Farm, Review } from "../types";
 import { Icon, type IconName } from "./bits";
+import Fold from "./Fold";
 import { LAND_USES, STATUS_WORDS, formatAcres, formatDate, formatHa, formatShare } from "./words";
 
 /** The one status that matters now. A finished review replaces "Needs a review" here; the warning itself stays in the details. */
@@ -52,17 +53,22 @@ export function CheckDetails({ check, review = null, preview, children }: { chec
         <div>
           <h3>{VERDICT_WORDS[verdict]}</h3>
           {verdict === "reviewed" || verdict === "held" ? <ReviewNote review={review!} /> : <p>{first}</p>}
-          {verdict === "high" && !preview && <p>Its wood is blocked. Only a visit to the land can settle this.</p>}
+          {verdict === "high" && !preview && <p className="wide-only">Its wood is blocked. Only a visit to the land can settle this.</p>}
           {children}
         </div>
       </section>
       {check.status !== "nodata" && (
-        <>
+        <Fold title="Details">
           <AreaBars check={check} />
           <p className="quiet">{preview ? "Square" : "Farm"} size: {formatHa(check.farmHa)} ({formatAcres(check.farmHa)}). {MAP_DATES}</p>
-        </>
+          {(verdict === "reviewed" || verdict === "held") && (
+            <>
+              <p className="quiet">The satellite warning stays on the record: {first}</p>
+              <p className="quiet phone-only">Evidence: {review!.evidence}. {review!.reviewer}, {formatDate(review!.reviewedAt)}</p>
+            </>
+          )}
+        </Fold>
       )}
-      {(verdict === "reviewed" || verdict === "held") && <p className="quiet">The satellite warning stays on the record: {first}</p>}
       {more.length > 0 && <ul className="reasons">{more.map((r) => <li key={r}>{r}</li>)}</ul>}
     </>
   );
@@ -71,8 +77,8 @@ export function CheckDetails({ check, review = null, preview, children }: { chec
 const ReviewNote = ({ review }: { review: Review }) => (
   <>
     <p><strong>{LAND_USES[review.landUse]}.</strong> {review.reason}</p>
-    <p className="small">Evidence: {review.evidence}</p>
-    <p className="small">{review.reviewer}, {formatDate(review.reviewedAt)}</p>
+    <p className="small wide-only">Evidence: {review.evidence}</p>
+    <p className="small wide-only">{review.reviewer}, {formatDate(review.reviewedAt)}</p>
   </>
 );
 
@@ -105,7 +111,7 @@ export function ReviewForm({ farm, onSave, onCancel }: { farm: Farm; onSave: (d:
     >
       <button type="button" className="back" onClick={onCancel}><Icon name="back" />{farm.name}</button>
       <h2>Is it really a forest?</h2>
-      <p>Compare the two pictures. Tree rows are a clue, but add other evidence too.</p>
+      <p className="wide-only">Compare the two pictures. Tree rows are a clue, but add other evidence too.</p>
       {farm.sample && <button type="button" className="soft" onClick={() => set(SAMPLE_REVIEW)}><Icon name="edit" />Fill in the example</button>}
       <label>This land is a
         <select value={draft.landUse} onChange={(e) => set({ landUse: e.target.value as Draft["landUse"] })}>

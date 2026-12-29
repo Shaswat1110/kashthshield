@@ -41,6 +41,7 @@ a { color: var(--moss); }
 .quiet { font-size: 0.92rem; color: var(--muted); }
 .quiet .icon { vertical-align: -2px; }
 .small { font-size: 0.94rem; color: var(--muted); }
+.phone-only { display: none; }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Buttons lift towards the pointer, catch a little light where it is, and sink when pressed */
@@ -264,7 +265,7 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .picture { flex: 1; min-height: 0; background: #57654f; }
 .review-stage figcaption { order: -1; padding: 11px 16px; color: #fff; }
 .review-stage figcaption strong { display: block; font-size: 1.32rem; font-weight: 660; line-height: 1.2; }
-.review-stage figcaption span { font-size: 0.92rem; color: #dce8dc; }
+.review-stage figcaption > span { font-size: 0.92rem; color: #dce8dc; }
 .review-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 16px; background: #fff; font-size: 0.86rem; color: var(--muted); }
 .segmented { display: flex; gap: 4px; padding: 4px; border-radius: 15px; background: #e3e9ed; font-size: 0.98rem; }
 .segmented button { min-height: 38px; border-radius: 11px; --fill: none; --drop: none; color: var(--ink); }
@@ -382,8 +383,9 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .app:has(.review-stage) { grid-template-rows: auto auto max(350px, 46dvh) 1fr auto; }
   .app:has(.corners, .corner-handle) { grid-template-rows: auto auto max(230px, 50dvh) 1fr auto; }
   .app.view-wood { grid-template-rows: auto auto auto 1fr auto; }
-  /* What blocks the shipment comes first, then the picture of how it got there */
-  .app.view-shipment { grid-template: "header" auto "nav" auto "side" auto "stage" 1fr "guide" auto / minmax(0, 1fr); }
+  /* The picture of the wood's path is one tap away, in the Wood tab */
+  .view-shipment .stage, .stage:has(.chain-empty), .chain-key { display: none; }
+  .app.view-shipment { grid-template: "header" auto "nav" auto "side" 1fr "guide" auto / minmax(0, 1fr); }
   .app.home { grid-template: "header" auto "nav" auto "hero" auto "road" auto "stage" 62dvh "side" auto / minmax(0, 1fr); }
 
   header { gap: 8px; padding: calc(6px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
@@ -404,7 +406,28 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .hero { grid-template-columns: minmax(0, 1fr); gap: 26px; padding: 30px 18px 66px; }
   .hero::after { right: -520px; top: 62%; }
   .hero-words button { width: 100%; }
-  .road { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 14px; }
+  .road { gap: 0; margin: -44px 14px 14px; padding: 14px 4px; border-radius: 20px; background: #fff; box-shadow: 0 14px 30px -18px #0e2419a6, inset 0 0 0 1px var(--line); }
+  .road li { flex-direction: column; gap: 7px; padding: 0 4px; border-radius: 0; background: none; box-shadow: none; text-align: center; }
+  .road strong { font-size: 0.95rem; line-height: 1.2; }
+
+  /* Less to read: the extra sentences are for the computer, and details open with a tap */
+  .wide-only { display: none !important; }
+  .phone-only { display: block; }
+  /* The way back is an arrow beside the title */
+  .screen:has(> .back), .review-form { grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; }
+  :is(.screen:has(> .back), .review-form) > * { grid-column: 1 / -1; }
+  :is(.screen, .review-form) > .back { grid-column: 1; align-self: center; width: 44px; min-height: 44px; padding: 0; gap: 0; border-radius: 50%; font-size: 0; }
+  :is(.screen, .review-form) > .back + :not(.two) { grid-column: 2; align-self: center; }
+  .screen > .back + div .quiet { display: none; }
+  .fold { border-radius: 14px; background: var(--wash); box-shadow: inset 0 0 0 1px var(--line); }
+  .fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 8px 16px; border-radius: 14px; font-weight: 600; cursor: pointer; list-style: none; touch-action: manipulation; }
+  .fold summary::-webkit-details-marker { display: none; }
+  .fold summary::after { content: ""; width: 9px; height: 9px; margin: -4px 4px 0 12px; border: solid var(--moss); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); transition: transform 0.25s var(--settle); }
+  .fold[open] > summary::after { transform: translateY(4px) rotate(225deg); }
+  .fold > div { display: grid; gap: 14px; padding: 6px 16px 16px; }
+  .fold:has(.lots) { background: none; } .fold:has(.lots) > div { padding: 4px 10px 10px; }
+  .fold .facts { margin: 0; }
+  .facts + .fold { margin-top: 14px; }
 
   .map-hint { top: auto; bottom: 46px; }
   .layers-button { display: inline-flex; position: absolute; z-index: 2; top: 10px; left: 10px; padding: 6px 13px 6px 11px; box-shadow: 0 6px 18px -8px #0e2419b3; font-size: 0.92rem; }
@@ -421,23 +444,19 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .stacked .node-text strong { font-size: 13px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .stacked .node-text .short { max-width: none; }
   .stacked .flow-kg text { font-size: 12.5px; }
-  .chain-key { justify-content: start; }
-  .chain-key span { display: none; }
-  .chain-empty { align-content: center; justify-items: center; padding-block: 26px; font-size: 1rem; } .chain-empty > svg { width: 100%; max-width: 250px; }
 
   .review-stage figcaption { padding: 7px 10px; }
   .review-stage figcaption strong { font-size: 1.02rem; }
-  .review-stage figcaption span { font-size: 0.8rem; display: block; line-height: 1.2; }
+  .review-stage figcaption > span { font-size: 0.8rem; display: block; line-height: 1.2; }
   .review-bar { font-size: 0.8rem; padding: 6px 10px; }
   .segmented { flex: 1; font-size: 0.92rem; }
   .segmented button { flex: 1; min-height: 42px; }
 
-  /* Title and buttons share a row. The sentence gets the full width below them. */
+  /* Title and buttons share a row */
   .demo { position: sticky; bottom: 0; z-index: 7; gap: 0 10px; padding: 0 14px calc(10px + env(safe-area-inset-bottom)); }
   .demo-steps button { min-height: 32px; }
   .demo-words { display: contents; }
   .demo h2 { font-size: 1.15rem; }
-  .demo p { grid-column: 1 / -1; grid-row: 3; padding-top: 6px; font-size: 0.93rem; line-height: 1.3; }
   .demo .actions { flex-wrap: nowrap; gap: 8px; }
   .demo .actions button:not(.round) { padding-inline: 13px; }
 
@@ -467,7 +486,6 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 /* A phone on its side: there is little height, so nothing but the tabs stays fixed */
 @media (max-width: 860px) and (max-height: 480px) {
   .app:not(.home, .view-wood, .view-shipment) { grid-template-rows: auto auto 250px 1fr auto; }
-  .demo p { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::backdrop { transition: none !important; animation: none !important; }

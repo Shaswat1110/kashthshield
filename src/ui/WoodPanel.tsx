@@ -1,3 +1,4 @@
+import Fold from "./Fold";
 import { isPhone } from "./phone";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { addSource, addToShipment, editSource, isUntouched, lotStatus, remainingKg, removeSource, renameLot, runProcess } from "../batches/ledger";
@@ -125,7 +126,7 @@ export default function WoodPanel({ farms, ledger, clearanceOf, change }: Props)
         </div>
         <UsedBar left={left} total={lot.kg} />
         <p><b>{formatKg(left)} left</b> of {formatKg(lot.kg)}</p>
-        <p className="small">{whereabouts(ledger, lot)}</p>
+        <p className="small wide-only">{whereabouts(ledger, lot)}</p>
         {clearance === "blocked" && <p className="problem">{lot.type === "made" ? "Blocked wood is mixed in. It can't be separated." : problems[0]?.message}</p>}
         <div className="actions">
           {left > 0.001 && <button type="button" className="soft" onClick={() => change((l) => addToShipment(l, lot.id, left), `${formatKg(left)} added to the shipment`)}><Icon name="truck" />Add {formatKg(left)} to shipment</button>}
@@ -138,6 +139,11 @@ export default function WoodPanel({ farms, ledger, clearanceOf, change }: Props)
 
   const raw = lots.filter((l) => l.type === "source");
   const batches = lots.filter((l) => l.type === "made");
+  // On a phone a long list starts folded, but wood that was just added is always in view.
+  const group = (title: string, some: Lot[]) => {
+    const isNew = some.some((l) => l.id === fresh);
+    return <Fold key={isNew ? fresh : title} title={`${title} (${some.length})`} startOpen={isNew || lots.length < 4}><ul className="lots">{some.map(row)}</ul></Fold>;
+  };
   return (
     <>
       <h2>Track the wood</h2>
@@ -168,8 +174,8 @@ export default function WoodPanel({ farms, ledger, clearanceOf, change }: Props)
         </form>
       )}
       <div ref={list} className="lot-groups">
-        {raw.length > 0 && <section><h3>Raw wood</h3><ul className="lots">{raw.map(row)}</ul></section>}
-        {batches.length > 0 && <section><h3>Finished batches</h3><ul className="lots">{batches.map(row)}</ul></section>}
+        {raw.length > 0 && <section><h3 className="wide-only">Raw wood</h3>{group("Raw wood", raw)}</section>}
+        {batches.length > 0 && <section><h3 className="wide-only">Finished batches</h3>{group("Finished batches", batches)}</section>}
         {!lots.length && !open && <p className="empty">Add the wood you bought and say which farm it came from.</p>}
       </div>
     </>

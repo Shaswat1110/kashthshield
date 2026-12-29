@@ -4,6 +4,8 @@ import { BASE, siteAddress } from "../site";
 import type { PassportFarm, PassportPayload, SignedPassport } from "../types";
 import { Icon } from "./bits";
 import { DEMO } from "./demo";
+import Fold from "./Fold";
+import { usePhone } from "./phone";
 import PlaceMap from "./PlaceMap";
 import { PRODUCTS } from "./store";
 import { formatAcres, formatDate, formatHa, formatKg } from "./words";
@@ -17,7 +19,7 @@ function FarmCard({ farm }: { farm: PassportFarm }) {
     <li className="lot">
       <div className="lot-head"><strong>{farm.name}</strong><span className={`mark mark-${warned ? "reviewed" : "clear"}`}><Icon name="check" size={15} />{warned ? "Reviewed" : "No warning"}</span></div>
       <p>{farm.producer}, {formatHa(farm.areaHa)} ({formatAcres(farm.areaHa)})</p>
-      {warned && <p className="small">The satellite map marked this land as forest. A person checked it. {farm.reviewReason ?? "Ask the seller for the reason."}</p>}
+      {warned && <p className="small">The satellite map marked this land as forest. A person checked it. <span className="wide-only">{farm.reviewReason ?? "Ask the seller for the reason."}</span></p>}
       <div className="actions"><button type="button" className="soft" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="map" />{open ? "Hide the map" : "Show on map"}</button></div>
       {open && <PlaceMap lat={farm.lat} lon={farm.lon} name={farm.name} />}
     </li>
@@ -53,6 +55,13 @@ export default function PassportPage({ id }: { id: string }) {
   const realKg = original && trusted ? parse(original).netKg : 0;
   const home = `${BASE}${passport?.sample ? `#demo=${DEMO.length}` : isDraft ? "#shipment" : ""}`;
   const kind = PRODUCTS.find(([code]) => code === passport?.product.hsCode)?.[1];
+  const phone = usePhone();
+  const papers = passport && (
+    <>
+      <div><dt>Customs code</dt><dd>{passport.product.hsCode}{kind && <small>{kind}</small>}</dd></div>
+      <div><dt>Made on</dt><dd>{formatDate(passport.issuedAt)}</dd></div>
+    </>
+  );
 
   return (
     <main className="passport">
@@ -79,14 +88,14 @@ export default function PassportPage({ id }: { id: string }) {
             <div>
               <h2>{passport.product.title}{passport.sample && <a className="star" href="#notes" aria-label="Sample data, see the note below" onClick={(e) => { e.preventDefault(); document.getElementById("notes")?.scrollIntoView({ behavior: "smooth" }); }}>*</a>}</h2>
               <dl className="facts">
-                <div><dt>Wood</dt><dd>{passport.product.speciesCommon}<small>{passport.product.speciesScientific}</small></dd></div>
+                <div><dt>Wood</dt><dd>{passport.product.speciesCommon}<small className="wide-only">{passport.product.speciesScientific}</small></dd></div>
                 <div className={changed ? "was-changed" : undefined}><dt>Weight</dt><dd>{formatKg(passport.netKg)}{changed && <s>{formatKg(realKg)}</s>}</dd></div>
                 <div><dt>Trees cut</dt><dd>{formatDate(passport.product.harvestFrom)} to {formatDate(passport.product.harvestTo)}</dd></div>
-                <div><dt>Customs code</dt><dd>{passport.product.hsCode}{kind && <small>{kind}</small>}</dd></div>
-                <div><dt>Made on</dt><dd>{formatDate(passport.issuedAt)}</dd></div>
+                {!phone && papers}
               </dl>
+              {phone && <Fold title="More details"><dl className="facts"><div><dt>Botanical name</dt><dd>{passport.product.speciesScientific}</dd></div>{papers}</dl>{original && <p className="small">A signature shows that nothing was changed. It doesn't prove that the facts are true.</p>}<p className="small">Maps: {passport.maps.forest} and {passport.maps.loss}.</p></Fold>}
             </div>
-            {qr && <figure className="qr"><div dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label="QR code for this passport" /><figcaption className="small">Scan to open</figcaption></figure>}
+            {qr && <Fold title="Show the QR code"><figure className="qr"><div dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label="QR code for this passport" /><figcaption className="small">Scan to open</figcaption></figure></Fold>}
           </section>
           {original && (
             <section className="card tamper">
@@ -103,8 +112,8 @@ export default function PassportPage({ id }: { id: string }) {
           </section>
           <footer id="notes">
             {passport.sample && <p>* Sample data: the growers, weights, papers and dates are made up. The map results are real.</p>}
-            <p>{original ? "A signature shows that nothing was changed. It doesn't prove that the facts are true. " : ""}This is evidence for the buyer. It isn't an EU approval or proof that the wood is legal.</p>
-            <p>Maps: {passport.maps.forest} (forest in 2020) and {passport.maps.loss} (trees lost).</p>
+            <p>{original && <span className="wide-only">A signature shows that nothing was changed. It doesn't prove that the facts are true. </span>}This is evidence for the buyer. It isn't an EU approval or proof that the wood is legal.</p>
+            <p className="wide-only">Maps: {passport.maps.forest} (forest in 2020) and {passport.maps.loss} (trees lost).</p>
           </footer>
         </>
       )}
