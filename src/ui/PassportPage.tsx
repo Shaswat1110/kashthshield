@@ -58,7 +58,7 @@ export default function PassportPage({ id }: { id: string }) {
     <main className="passport">
       <div className="passport-top">
         <a className="button round-text" href={home}><Icon name="back" />Back to the app</a>
-        <span className="brand-line"><img src={`${BASE}icon.svg`} alt="" width="28" height="28" /> KashthShield</span>
+        <span className="brand-line"><img src={`${BASE}icon.svg`} alt="" width="44" height="44" /> KashthShield</span>
       </div>
       <h1>Wood passport</h1>
       {error && <div className="gate shut" role="alert"><div><strong>Can't show this passport</strong><p>{error}</p></div></div>}

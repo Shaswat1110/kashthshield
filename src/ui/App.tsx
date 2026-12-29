@@ -270,7 +270,7 @@ function Workspace({ demo }: { demo: boolean }) {
   return (
     <div className={`app view-${view}${demo ? " in-demo" : ""}`}>
       <header>
-        <img src={`${BASE}icon.svg`} alt="" width="38" height="38" />
+        <img src={`${BASE}icon.svg`} alt="" width="54" height="54" />
         <div>
           <h1>KashthShield</h1>
           <p>{demo ? "Demo with sample data" : "Know where it grew"}</p>

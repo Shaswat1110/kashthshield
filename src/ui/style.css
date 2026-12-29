@@ -90,11 +90,10 @@ small { display: block; font-size: 0.88rem; font-weight: 420; color: var(--muted
 
 /* App frame */
 .app { height: 100dvh; display: grid; grid-template: "header stage" auto "side stage" minmax(0, 1fr) "side guide" auto / 440px minmax(0, 1fr); }
-header { grid-area: header; display: flex; align-items: center; gap: 10px; padding: 14px 18px 12px; background: var(--sheesham); color: #fff; }
+header { grid-area: header; display: flex; align-items: center; gap: 10px; padding: 8px 18px 6px 14px; background: var(--sheesham); color: #fff; }
 header > div { flex: 1; min-width: 0; }
 header h1 { font-size: 1.5rem; font-weight: 720; font-stretch: 82%; line-height: 1.05; }
 header p { font-size: 0.92rem; color: #ecdcd4; }
-header img { border-radius: 10px; outline: 1.5px solid var(--sapwood); }
 .demo-button { --face: var(--sapwood); --ledge: #a87b44; color: var(--sheesham); white-space: nowrap; }
 .demo-button:hover { --face: #f0cd9f; --ledge: #a87b44; }
 aside { grid-area: side; position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
@@ -330,8 +329,8 @@ nav button:focus-visible { outline-color: var(--sapwood); outline-offset: -3px; 
 @media (max-width: 860px) {
   .app, .app.in-demo { height: auto; min-height: 100dvh; grid-template: "header" auto "stage" 44dvh "side" 1fr "guide" auto / minmax(0, 1fr); }
   .app.view-wood, .app.view-shipment { grid-template-rows: auto 290px 1fr auto; }
-  header { gap: 8px; padding: 10px 12px; }
-  header img { width: 34px; height: 34px; }
+  header { gap: 6px; padding: 6px 12px 6px 8px; }
+  header img { width: 46px; height: 46px; }
   header h1 { font-size: 1.3rem; }
   header p { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   header .demo-button { padding-inline: 12px; }
