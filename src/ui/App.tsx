@@ -295,10 +295,10 @@ function Workspace({ demo }: { demo: boolean }) {
           />
           <fieldset className="layers">
             <legend className="hidden-text">Show on the map</legend>
+            {SHOW_ESRI_PICTURES && <label><input type="checkbox" checked={layers.satellite} onChange={() => toggle("satellite")} /><i className="photo" />Satellite picture</label>}
             <label><input type="checkbox" checked={layers.forest} onChange={() => toggle("forest")} /><i style={{ background: CELL_COLOURS.forest }} />Forest in 2020</label>
             <label><input type="checkbox" checked={layers.loss} onChange={() => toggle("loss")} /><i style={{ background: CELL_COLOURS.later }} />Trees lost later</label>
-            <p><i style={{ background: CELL_COLOURS.both }} />Both: cleared forest</p>
-            {SHOW_ESRI_PICTURES && <label><input type="checkbox" checked={layers.satellite} onChange={() => toggle("satellite")} /><i className="photo" />Satellite picture</label>}
+            <p><i style={{ background: CELL_COLOURS.both }} />Cleared forest</p>
           </fieldset>
         </div>
         {showReview && <ReviewStage key={selected.id} farm={selected} knownDates={KNOWN_PICTURE_DATES[selected.id]} onDates={saveDates} />}
