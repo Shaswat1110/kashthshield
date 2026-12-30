@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { decodeDraft, loadPassport, passportUrl, qrSvg, tamper, verifyPassport } from "../passport/passport";
 import { BASE, siteAddress } from "../site";
 import type { PassportFarm, PassportPayload, SignedPassport } from "../types";
@@ -6,9 +6,10 @@ import { Icon } from "./bits";
 import { DEMO } from "./demo";
 import Fold from "./Fold";
 import { usePhone } from "./phone";
-import PlaceMap from "./PlaceMap";
 import { PRODUCTS } from "./store";
 import { formatAcres, formatDate, formatHa, formatKg } from "./words";
+
+const PlaceMap = lazy(() => import("./PlaceMap"));
 
 const parse = (file: SignedPassport): PassportPayload => JSON.parse(file.payload);
 
@@ -21,7 +22,7 @@ function FarmCard({ farm }: { farm: PassportFarm }) {
       <p>{farm.producer}, {formatHa(farm.areaHa)} ({formatAcres(farm.areaHa)})</p>
       {warned && <p className="small">The satellite map marked this land as forest. A person checked it. <span className="wide-only">{farm.reviewReason ?? "Ask the seller for the reason."}</span></p>}
       <div className="actions"><button type="button" className="soft" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="map" />{open ? "Hide the map" : "Show on map"}</button></div>
-      {open && <PlaceMap lat={farm.lat} lon={farm.lon} name={farm.name} />}
+      {open && <Suspense fallback={<div className="place-map" />}><PlaceMap lat={farm.lat} lon={farm.lon} name={farm.name} /></Suspense>}
     </li>
   );
 }
@@ -67,7 +68,7 @@ export default function PassportPage({ id }: { id: string }) {
     <main className="passport">
       <div className="passport-top">
         <a className="button round-text" href={home}><Icon name="back" />Back to the app</a>
-        <span className="brand-line"><img src={`${BASE}icon.svg`} alt="" width="44" height="44" /> KashthShield</span>
+        <a className="brand-line" href={BASE} aria-label="KashthShield home"><img src={`${BASE}icon.svg`} alt="" width="44" height="44" /> KashthShield</a>
       </div>
       <h1>Wood passport</h1>
       {error && <div className="gate shut" role="alert"><div><strong>Can't show this passport</strong><p>{error}</p></div></div>}

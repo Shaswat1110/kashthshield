@@ -1,17 +1,17 @@
-import { bbox, centroid } from "@turf/turf";
+import { bbox } from "@turf/turf";
 import type { Feature, FeatureCollection, Polygon, Position } from "geojson";
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { BOUNDS } from "../check/grid";
 import type { CellImage } from "../check/measure";
 import { BASE } from "../site";
 import type { Farm } from "../types";
 import { verdictOf } from "../ui/FarmPanel";
-import { AREA_CORNERS, PICTURE_CREDIT, PLAIN_STYLE, RELEASES, SHOW_ESRI_PICTURES, STREET_STYLE, pictureTiles } from "./basemaps";
+import { AREA_CORNERS, PICTURE_CREDIT, RELEASES, SHOW_ESRI_PICTURES, START_STYLE, STREET_CREDIT, loadStreets, pictureTiles } from "./basemaps";
 import { isPhone } from "../ui/phone";
 import { cellPicture } from "./cellPicture";
+import "./setup";
 
 export interface Layers {
   forest: boolean;
@@ -99,13 +99,13 @@ export default function MapStage(props: Props) {
     try {
       map = new maplibregl.Map({
       container: box.current!,
-      style: STREET_STYLE,
+      style: START_STYLE,
       bounds: AREA,
       fitBoundsOptions: { padding: 20 },
       maxZoom: 18.5,
       dragRotate: false,
       pitchWithRotate: false,
-      attributionControl: { compact: true, customAttribution: "Forest: EC JRC GFC2020 V4 | Tree loss: Hansen/UMD/Google/USGS/NASA" },
+      attributionControl: { compact: true, customAttribution: [STREET_CREDIT, "Forest: EC JRC GFC2020 V4 | Tree loss: Hansen/UMD/Google/USGS/NASA"] },
       });
     } catch {
       setBroken(true); // no WebGL: the farm checks still work without the map
@@ -120,9 +120,22 @@ export default function MapStage(props: Props) {
       setReady((n) => n + 1);
     };
     map.on("style.load", done);
-    const fallback = setTimeout(() => {
-      if (!map.getSource("farms")) map.setStyle(PLAIN_STYLE);
-    }, 8000);
+    let gone = false;
+    map.once("style.load", () => {
+      // Without the live streets the picture stays, and the farm check still works.
+      loadStreets().then((live) => {
+        if (gone) return;
+        if (live.sprite) map.setSprite(live.sprite as string);
+        for (const [id, source] of Object.entries(live.sources)) map.addSource(id, source);
+        const above = SHOW_ESRI_PICTURES ? "satellite" : "forest";
+        for (const layer of live.layers) if (layer.type !== "background") map.addLayer(layer, above);
+        map.once("idle", () => {
+          if (gone) return;
+          map.setPaintProperty("street-picture", "raster-opacity", 0);
+          map.setLayoutProperty("start-towns", "visibility", "none");
+        });
+      }, () => {});
+    });
     map.on("click", (e: MapMouseEvent) => {
       const p = latest.current;
       const hit = p.drawing ? [] : map.queryRenderedFeatures(e.point, { layers: map.getLayer("farms-fill") ? ["farms-fill"] : [] });
@@ -153,7 +166,7 @@ export default function MapStage(props: Props) {
     });
     resize.observe(box.current!);
     return () => {
-      clearTimeout(fallback);
+      gone = true;
       resize.disconnect();
       map.remove();
       mapRef.current = null;
@@ -212,6 +225,13 @@ export default function MapStage(props: Props) {
     const gestures = mapRef.current?.cooperativeGestures;
     if (inPage) gestures?.enable();
     else gestures?.disable();
+    // The map has another size on the homepage, so show the whole area again.
+    const map = mapRef.current;
+    const now = latest.current;
+    if (map && !now.selected && !now.preview) {
+      map.resize();
+      map.fitBounds(AREA, { padding: 20, duration: 0 });
+    }
   }, [inPage]);
 
   const selectedId = selected?.id;
@@ -256,4 +276,4 @@ export default function MapStage(props: Props) {
   return <div ref={box} className="map" role="region" aria-label="Map of the Saharanpur area" data-ready={ready > 0} />;
 }
 
-export const centreOf = (geometry: Polygon) => centroid(geometry).geometry.coordinates as [number, number];
+

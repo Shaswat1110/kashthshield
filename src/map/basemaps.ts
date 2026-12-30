@@ -1,17 +1,57 @@
 import type { StyleSpecification } from "maplibre-gl";
 import { BOUNDS } from "../check/grid";
+import { BASE } from "../site";
 
 /** Set to false to remove every Esri picture from the app (see README, "Picture licence"). */
 export const SHOW_ESRI_PICTURES = true;
 
 export const STREET_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
-/** Used when the street map can't load: the farm check still works without it. */
-export const PLAIN_STYLE: StyleSpecification = {
+export const STREET_CREDIT = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
+
+/** Main towns, so the first picture has names before the live streets arrive. Positions from OpenStreetMap. */
+const TOWNS: [string, number, number][] = [
+  ["Saharanpur", 77.543, 29.964], ["Dehradun", 78.044, 30.325], ["Muzaffarnagar", 77.696, 29.466], ["Ambala", 76.77, 30.384],
+  ["Karnal", 76.99, 29.68], ["Chandigarh", 76.78, 30.734], ["Meerut", 77.706, 28.996], ["Panipat", 76.977, 29.391],
+  ["Yamunanagar", 77.288, 30.129], ["Haridwar", 78.164, 29.945], ["Roorkee", 77.89, 29.87], ["Deoband", 77.678, 29.693],
+  ["Gangoh", 77.263, 29.781], ["Paonta Sahib", 77.621, 30.438], ["Nahan", 77.292, 30.56], ["Mussoorie", 78.078, 30.457],
+];
+
+/** The map starts with a small street picture of our own, so it is never empty. The live streets are laid over it. */
+export const START_STYLE: StyleSpecification = {
   version: 8,
-  sources: {},
-  layers: [{ id: "background", type: "background", paint: { "background-color": "#dfe6ea" } }],
+  // No "glyphs" address: names use the device's own font, so they never wait for a download.
+  sources: {
+    "street-picture": {
+      type: "image",
+      url: `${BASE}overlays/streets.webp`,
+      coordinates: [[76.1, 31.604998], [79.1, 31.604998], [79.1, 28.594848], [76.1, 28.594848]],
+    },
+    "start-towns": {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: TOWNS.map(([name, lon, lat]) => ({ type: "Feature", properties: { name }, geometry: { type: "Point", coordinates: [lon, lat] } })) },
+    },
+  },
+  layers: [
+    { id: "background", type: "background", paint: { "background-color": "#e9f0e6" } },
+    { id: "street-picture", type: "raster", source: "street-picture", paint: { "raster-fade-duration": 0 } },
+    {
+      id: "start-towns", type: "symbol", source: "start-towns",
+      layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 13 },
+      paint: { "text-color": "#1f2a24", "text-halo-color": "#ffffffcc", "text-halo-width": 1.2 },
+    },
+  ],
 };
+
+let streets: Promise<StyleSpecification> | undefined;
+/** Asked for early, before the map itself is ready. */
+export const loadStreets = () => (streets ??= fetch(STREET_STYLE).then((r) => {
+  if (!r.ok) throw new Error("No street map");
+  return r.json() as Promise<StyleSpecification>;
+}).catch((e) => {
+  streets = undefined;
+  throw e;
+}));
 
 export interface PictureRelease {
   id: number;

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 /** Small line icons, drawn on a 24 x 24 grid. */
 const PATHS = {
+  home: "M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6",
   back: "M19 12H5M11 6l-6 6 6 6",
   next: "M5 12h14M13 6l6 6-6 6",
   plus: "M12 5v14M5 12h14",

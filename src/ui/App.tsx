@@ -1,14 +1,14 @@
 import type { Polygon, Position } from "geojson";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { LedgerError, gate as checkGate } from "../batches/ledger";
 import { checkFarm, geometryKey, shapeProblems, squareAround } from "../check/checkFarm";
 import { loadMaps } from "../check/maps";
 import type { CellImage } from "../check/measure";
 import { clearanceIn } from "../export/shipment";
-import { SHOW_ESRI_PICTURES } from "../map/basemaps";
+import { SHOW_ESRI_PICTURES, loadStreets } from "../map/basemaps";
 import { CELL_COLOURS } from "../map/cellPicture";
-import MapStage, { type Layers } from "../map/MapStage";
-import ReviewStage, { type PictureDates } from "../review/ReviewStage";
+import type { Layers } from "../map/MapStage";
+import type { PictureDates } from "../review/ReviewStage";
 import { KNOWN_PICTURE_DATES, SAMPLE_PRODUCT, sampleFarms, sampleLedger } from "../sample";
 import type { CheckResult, Farm, Ledger, Product, Review } from "../types";
 import { BASE } from "../site";
@@ -24,7 +24,14 @@ import { emptyWork, loadWork, saveWork } from "./store";
 import ToastNote, { type Toast } from "./ToastNote";
 import WoodPanel, { type Change } from "./WoodPanel";
 
-export type View = "farms" | "wood" | "shipment";
+// The map library is large. Loading it on the side lets the page itself appear first.
+const mapStage = import("../map/MapStage");
+const MapStage = lazy(() => mapStage);
+const ReviewStage = lazy(() => import("../review/ReviewStage"));
+loadStreets().catch(() => {});
+
+export type View = "home" | "farms" | "wood" | "shipment";
+const HOME: [View, string, IconName] = ["home", "Home", "home"];
 const VIEWS: [View, string, IconName][] = [["farms", "Farms", "farm"], ["wood", "Wood", "wood"], ["shipment", "Shipment", "truck"]];
 
 interface Preview {
@@ -52,6 +59,8 @@ export default function App() {
 const setHash = (hash: string) => history.replaceState(null, "", hash || location.pathname);
 const openDemo = () => { location.hash = "demo=1"; };
 const closeDemo = () => { location.hash = "farms"; };
+const goHome = () => { location.hash = ""; };
+const viewInAddress = (): View => VIEWS.find(([id]) => `#${id}` === location.hash)?.[0] ?? "home";
 
 const demoFarms = (step: number, old: Farm[]): Farm[] => [
   ...sampleFarms().map((f) => {
@@ -72,7 +81,7 @@ function Workspace({ demo }: { demo: boolean }) {
   const [step, setStep] = useState(() => demoStep() ?? 0);
   const start = DEMO[step];
   const [saved] = useState(() => (demo ? null : loadWork()));
-  const [view, setView] = useState<View>(() => (demo ? start.view : (VIEWS.find(([id]) => `#${id}` === location.hash)?.[0] ?? "farms")));
+  const [view, setView] = useState<View>(() => (demo ? start.view : viewInAddress()));
   const [farms, setFarms] = useState<Farm[]>(() => saved?.farms ?? demoFarms(step, []));
   const [ledger, setLedger] = useState<Ledger>(() => saved?.ledger ?? demoLedger(step));
   const [product, setProduct] = useState<Product>(() => saved?.product ?? SAMPLE_PRODUCT);
@@ -160,12 +169,28 @@ function Workspace({ demo }: { demo: boolean }) {
     setView(next);
     setMessage("");
     setToast(null); // an old Undo must not bring back an old state later
-    if (!demo) setHash(`#${next}`);
+    if (!demo && next !== view) history.pushState(null, "", next === "home" ? location.pathname : `#${next}`);
   };
+  const tabs = demo ? VIEWS : [HOME, ...VIEWS];
+
+  // The phone's back button moves between the sections.
+  useEffect(() => {
+    if (demo) return;
+    const back = () => {
+      if (demoStep() !== null) return; // the demo is about to open
+      setDrawing(null);
+      setMessage("");
+      setToast(null);
+      setView(viewInAddress());
+    };
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, [demo]);
 
   const tap = async (lon: number, lat: number) => {
     if (drawing) return setDrawing([...drawing, [lon, lat]]);
     if (editing) return;
+    if (view !== "farms") show("farms");
     const run = ++previewRun.current;
     const geometry = squareAround(lon, lat, 100);
     setSelectedId(null);
@@ -183,6 +208,7 @@ function Workspace({ demo }: { demo: boolean }) {
   };
 
   const startDrawing = () => {
+    if (view !== "farms") show("farms");
     pick(null);
     setDrawing([]);
     setLayers({ ...layers, satellite: SHOW_ESRI_PICTURES }); // field edges are easier to see on a picture
@@ -264,7 +290,7 @@ function Workspace({ demo }: { demo: boolean }) {
   const canEdit = !locked && (editing || (selected?.check && selected.check.status !== "high"));
   const screen = view !== "farms" ? view : drawing ? "drawing" : preview ? "preview" : selected ? `${selected.id}${reviewing}` : "list";
 
-  const home = screen === "list" && farms.length === 0;
+  const home = view === "home";
 
   // A new screen starts at its top. On a phone the whole page scrolls, on a computer only the panel.
   useEffect(() => {
@@ -275,19 +301,22 @@ function Workspace({ demo }: { demo: boolean }) {
   return (
     <div className={`app view-${view}${demo ? " in-demo" : ""}${home ? " home" : ""}`}>
       <header>
+        <a className="logo" href={BASE} title="Homepage" onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (demo) goHome(); else { setDrawing(null); pick(null); show("home"); if (home) scrollTo({ top: 0, behavior: "smooth" }); } }}>
         <img src={`${BASE}mark.svg`} alt="" width="54" height="54" />
         <div>
           <h1>KashthShield</h1>
           <p>{demo ? "Demo with sample data" : "Know where it grew"}</p>
         </div>
+        </a>
         <button type="button" className="round glass" aria-label="What the words mean" title="What the words mean" onClick={() => setHelp(true)}><Icon name="help" size={22} /></button>
         <button type="button" className="gold demo-button" onClick={demo ? closeDemo : openDemo}><Icon name={demo ? "close" : "play"} size={18} />{demo ? "Exit demo" : "Demo"}</button>
       </header>
 
-      {home && <Hero onDraw={startDrawing} onDemo={openDemo} />}
+      {home && <Hero onDraw={startDrawing} onDemo={openDemo} onGo={show} />}
 
       <main className="stage">
-        <div className="stage-map" hidden={view !== "farms" || Boolean(showReview)}>
+        <div className="stage-map" hidden={view === "wood" || view === "shipment" || Boolean(showReview)}>
+          <Suspense fallback={<div className="map map-wait" />}>
           <MapStage
             farms={farms}
             selected={selected}
@@ -298,9 +327,10 @@ function Workspace({ demo }: { demo: boolean }) {
             drawing={drawing}
             editing={editing}
             onTap={tap}
-            onPickFarm={pick}
+            onPickFarm={(id) => { if (view !== "farms") show("farms"); pick(id); }}
             onMoveCorner={moveCorner}
           />
+          </Suspense>
           <button type="button" className="layers-button" aria-expanded={legend} aria-controls="layers" onClick={() => setLegend(!legend)}>
             <span className="swatches" aria-hidden="true"><i style={{ background: CELL_COLOURS.forest }} /><i style={{ background: CELL_COLOURS.later }} /><i style={{ background: CELL_COLOURS.both }} /></span>Map colours
           </button>
@@ -313,8 +343,8 @@ function Workspace({ demo }: { demo: boolean }) {
           </fieldset>
           {home && <p className="map-hint">Tap the map for a quick look</p>}
         </div>
-        {showReview && <ReviewStage key={selected.id} farm={selected} knownDates={KNOWN_PICTURE_DATES[selected.id]} onDates={saveDates} />}
-        {view !== "farms" && <ChainStage farms={farms} ledger={ledger} clearanceOf={clearanceOf} shipmentOpen={gate.open} atEnd={view === "shipment"} />}
+        {showReview && <Suspense fallback={null}><ReviewStage key={selected.id} farm={selected} knownDates={KNOWN_PICTURE_DATES[selected.id]} onDates={saveDates} /></Suspense>}
+        {(view === "wood" || view === "shipment") && <ChainStage farms={farms} ledger={ledger} clearanceOf={clearanceOf} shipmentOpen={gate.open} atEnd={view === "shipment"} />}
       </main>
 
       {demo && (
@@ -335,8 +365,8 @@ function Workspace({ demo }: { demo: boolean }) {
       )}
 
       <aside>
-        <nav aria-label="Steps" style={{ "--at": VIEWS.findIndex(([id]) => id === view) } as CSSProperties}>
-          {VIEWS.map(([id, label, icon]) => (
+        <nav aria-label="Steps" style={{ "--at": tabs.findIndex(([id]) => id === view), "--tabs": tabs.length } as CSSProperties}>
+          {tabs.map(([id, label, icon]) => (
             <button key={id} type="button" className="flat" aria-current={view === id ? "page" : undefined} onClick={() => show(id)}>
               <Icon name={icon} />{label}
               {id === "shipment" && gate.items.length > 0 && <span className={gate.open ? "dot open" : "dot shut"} aria-label={gate.open ? "ready" : "blocked"} />}
@@ -402,10 +432,11 @@ function Workspace({ demo }: { demo: boolean }) {
               </>
             ))}
 
-            {view === "farms" && !drawing && !preview && !selected && farms.length > 0 && (
+            {view === "farms" && !drawing && !preview && !selected && (
               <>
                 <h2>Where did the wood grow?</h2>
-                <ul className="farm-list">
+                {farms.length === 0 && <p className="empty">No farms yet. Draw the land where your wood grew, and we check it.</p>}
+                <ul className="farm-list" hidden={farms.length === 0}>
                   {farms.map((f) => (
                     <li key={f.id}>
                       <button type="button" onClick={() => pick(f.id)}>
@@ -415,7 +446,7 @@ function Workspace({ demo }: { demo: boolean }) {
                     </li>
                   ))}
                 </ul>
-                <button type="button" className="primary wide" onClick={startDrawing}><Icon name="plus" />Draw a farm</button>
+                <button type="button" className="primary wide" onClick={startDrawing}><Icon name="plus" />{farms.length ? "Draw a farm" : "Draw your first farm"}</button>
                 <p className="quiet wide-only">Or tap anywhere on the map for a quick look.</p>
               </>
             )}

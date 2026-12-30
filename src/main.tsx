@@ -1,8 +1,8 @@
 import "@fontsource-variable/commissioner/wght.css";
 import "@fontsource-variable/crimson-pro/wght.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./map/setup";
 import { BASE } from "./site";
 import App from "./ui/App";
 import PassportPage from "./ui/PassportPage";

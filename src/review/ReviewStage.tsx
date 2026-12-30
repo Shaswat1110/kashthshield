@@ -1,11 +1,14 @@
+import { centroid } from "@turf/turf";
 import type { Polygon } from "geojson";
 import * as maplibregl from "maplibre-gl";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { PICTURE_CREDIT, RELEASES, SHOW_ESRI_PICTURES, captureDate, pictureTiles, waybackLink, type PictureRelease } from "../map/basemaps";
-import { centreOf } from "../map/MapStage";
+import "../map/setup";
 import type { Farm } from "../types";
 import { formatDate, formatMonth } from "../ui/words";
+
+const centreOf = (geometry: Polygon) => centroid(geometry).geometry.coordinates as [number, number];
 
 export interface PictureDates {
   before?: string;

@@ -1,7 +1,7 @@
 import * as maplibregl from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { PICTURE_CREDIT, RELEASES, SHOW_ESRI_PICTURES, STREET_STYLE, pictureTiles } from "../map/basemaps";
+import "../map/setup";
 
 /** A small map with a pin at the farm. The passport holds one point, not the outline. */
 export default function PlaceMap({ lat, lon, name }: { lat: number; lon: number; name: string }) {
