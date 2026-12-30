@@ -1,33 +1,69 @@
 # KashthShield
 
-**See where your wood really came from.** KashthShield helps a wood exporter in Saharanpur look into satellite deforestation warnings, and keeps unexplained wood out of a shipment to the European Union (EU).
+**See where your wood really came from.** KashthShield is a web app for wood exporters in Saharanpur, Uttar Pradesh. It helps them answer satellite deforestation warnings, and it keeps unexplained wood out of a shipment to the European Union (EU).
 
-| | |
-|---|---|
-| **Live app** | **[kashthshield.vercel.app](https://kashthshield.vercel.app/)** ([second copy](https://shaswat1110.github.io/kashthshield/)) |
-| **Guided demo** | [Seven steps with sample data](https://kashthshield.vercel.app/#demo=1), no login |
-| **Demo video** | [Watch it in 2 minutes 35 seconds](https://kashthshield.vercel.app/video.html) |
-| **Slides** | [PDF](https://kashthshield.vercel.app/KashthShield.pdf) or [PowerPoint](https://kashthshield.vercel.app/KashthShield.pptx) |
+**[Open the live app](https://kashthshield.vercel.app/)** | **[Try the 7-step demo](https://kashthshield.vercel.app/#demo=1)** | **[Watch the video (2:35)](https://kashthshield.vercel.app/video.html)** | **Slides: [PDF](https://kashthshield.vercel.app/KashthShield.pdf), [PowerPoint](https://kashthshield.vercel.app/KashthShield.pptx)**
 
-[![Short tour: a farm is drawn and checked, a 2019 picture shows planted rows, and unknown wood blocks a shipment](docs/tour.gif)](https://kashthshield.vercel.app/video.html)
+![First screen of the app, with the main buttons, an example passport and the map of Saharanpur](docs/home.jpg)
 
-Built by Team Pravak (Shaswat Tiwari and Acheev Dhakar) for Hack Uttar Pradesh 2026, in the ODOP and Cultural Heritage Tech track. ODOP means One District One Product, and Saharanpur's product is wood carving.
+Built by Team Pravak (Shaswat Tiwari and Acheev Dhakar) for Hack Uttar Pradesh 2026, in the ODOP and Cultural Heritage Tech track. ODOP means One District One Product, and Saharanpur's product is wood carving. If the live app is slow, use the [second copy](https://shaswat1110.github.io/kashthshield/).
+
+**Contents:** [Problem](#the-problem) | [How it works](#how-it-works) | [Main finding](#our-main-finding) | [What is different](#what-is-different) | [How it is built](#how-it-is-built) | [Run it](#run-it) | [Test results](#agreement-test) | [Limits](#limits) | [Credits](#data-and-libraries)
 
 ## The problem
 
-The EU's deforestation rules [apply from 30 December 2026](https://trade.ec.europa.eu/access-to-markets/en/news/eudr-regulation-takes-effect-30-december-2026), and they cover wooden frames. They ask for the location of the land where wood was grown, and for proof that forest was not cleared there after 31 December 2020. Saharanpur carvers mostly buy mango, sheesham and other farm-grown wood. Satellite maps can mistake an orchard for a forest, so an honest farm can get a warning. Wood from many farms is also mixed in one workshop, so one unknown log can spoil a whole batch.
+Think of a mango wood picture frame carved in Saharanpur. Under the EU's deforestation rules, which [apply from 30 December 2026](https://trade.ec.europa.eu/access-to-markets/en/news/eudr-regulation-takes-effect-30-december-2026), the buyer in Europe has to know two things:
 
-## What it does
+- Where did this wood grow?
+- Was forest cleared there after 31 December 2020?
 
-1. **Check a farm.** Draw a farm on the map. The browser measures how much of it was forest in 2020, how much lost trees later, and how much is both.
-2. **Review a warning.** Compare dated satellite pictures side by side, add evidence and give a reason. The original warning always stays on the record.
-3. **Track the wood.** Weights are followed from log to finished batch. If unknown wood is mixed into a batch, the whole batch stays blocked.
-4. **Check the shipment.** Only when every source is explained can you download the farm location file (GeoJSON) and make a passport.
-5. **Verify a passport.** The buyer scans a QR code. If one number was changed after signing, the check fails.
+For a Saharanpur exporter, this is hard to answer:
 
-The app starts empty and keeps your farms and wood in your own browser. Tap **Demo** for a seven-step tour with sample data. The demo never touches your own work.
+- **Wood gets mixed.** Logs from many small farms meet in one workshop.
+- **Maps make mistakes.** From space, an old mango orchard can look like a forest, so an honest farmer can get a warning.
+- **One log is enough.** If unknown wood is mixed in and can't be separated, the whole product fails.
 
-![The path of the wood from farm to shipment. Wood without papers is red and blocks the shipment.](docs/wood-path.png)
+## How it works
+
+The screenshots below are from the demo. Its growers, weights and papers are sample data, but the satellite maps and pictures are real.
+
+### 1. Check the farm
+
+The exporter draws the farm on the map. The app compares it with two satellite maps: forest in 2020, and trees lost since then.
+
+![A farm south of the city with the result No warning](docs/step-1-check.jpg)
+
+This farm gets **No warning**: there was no forest in 2020, and no trees were lost later.
+
+![Cleared land near Behat with the result High risk. Most of the farm is red on the map](docs/high-risk.jpg)
+
+This land is different. Red marks the part that was forest in 2020 and then lost its trees: 3.1 of 4 hectares. The result is **High risk**, and nobody can approve it in the app. Someone has to visit the land.
+
+### 2. Settle a warning with evidence
+
+![Two dated satellite pictures side by side, from December 2019 and April 2026, next to the review form](docs/step-2-review.jpg)
+
+Many warnings are not that clear, so the app asks a person to look. They compare pictures from before and after the EU's date, add evidence such as a land record, and write a reason with their name. The first warning always stays on the record.
+
+### 3. Track the wood
+
+![A blocked shipment. A red line runs from wood without papers into the shipment](docs/step-3-blocked.jpg)
+
+The app follows the weight from each farm to the finished batch. Here, someone added 30 kg of market wood without papers, so the shipment is **Blocked**. Loose wood like this can be taken out, and then the gate opens.
+
+![The path of the wood. 10 kg of unknown wood goes into batch 2, which makes batch 2 and the shipment red](docs/wood-path.png)
+
+Mixed wood is stricter. Here, 10 kg of unknown wood was already carved into batch 2, so it can't be taken out. The whole batch stays blocked.
+
+### 4. Give the buyer proof
+
+When every source is explained, the exporter can download the farm location file and make a passport with a QR code. The buyer scans it with a phone, with no app and no account.
+
+![The same passport twice: verified on the left, and caught on the right after the weight was changed from 180 to 1,800 kg](docs/passport.jpg)
+
+A signed passport also shows if it was changed. On the right, one extra zero turned 180 kg into 1,800 kg, and the check failed.
+
+The real app starts empty and keeps your farms and wood in your own browser. The demo never touches your own work.
 
 ## Our main finding
 
@@ -35,7 +71,11 @@ The app starts empty and keeps your farms and wood in your own browser. Tap **De
 
 *Picture: Esri World Imagery Wayback, Maxar, Vantor.*
 
-The 2020 forest map counts all 4 hectares of this land near Behat as forest. It gives the same result for a real forest plot in the Shivalik hills. But this picture from December 2019, a year before the EU's date, already shows planted rows. So a map alone can blame an honest farm.
+The 2020 forest map counts all 4 hectares of this land near Behat as forest. It gives the same result for a forest plot in the Shivalik hills. But this picture from December 2019, a year before the EU's date, already shows planted rows.
+
+So a map alone can blame an honest farm, and ignoring the map could miss real clearing. That is why a person settles the warning. We call this land a "suspected orchard", because rows can also be a timber plantation.
+
+## What is different
 
 | What happens when… | Satellite map alone | KashthShield |
 |---|---|---|
@@ -79,8 +119,6 @@ flowchart LR
 A person can clear "Needs a review". Nobody can clear "High risk" in the app: the land needs a visit, and its outline is locked. A review and a result count only for the exact outline that was checked, and once wood is recorded from a farm its outline is fixed.
 
 The two maps have different pixel sizes, but one tree-loss pixel covers exactly 3 by 3 forest pixels. So the app cuts the farm outline against every map cell and adds up the exact shared area.
-
-![First screen of the app](docs/home.jpg)
 
 ## Run it
 
@@ -130,7 +168,7 @@ We compared the maps with labels made from dated pictures of 40 spots. The fores
 |---|---|
 | [JRC Global Forest Cover 2020, version 4](https://forobs.jrc.ec.europa.eu/GFC) (European Commission) | Forest in 2020 |
 | [Global Forest Change v1.13](https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html), Hansen/UMD/Google/USGS/NASA, CC BY 4.0. Hansen et al., *Science* 342, 2013 | Tree loss, 2001 to 2025 |
-| [Esri World Imagery Wayback](https://livingatlas.arcgis.com/wayback/) | Dated pictures. The app loads them live with credit and stores no copies. The video, slides and one picture above show parts of them, with credit |
+| [Esri World Imagery Wayback](https://livingatlas.arcgis.com/wayback/) | Dated pictures. The app loads them live with credit and stores no copies. The video, slides and screenshots show parts of them, with credit |
 | [OpenFreeMap](https://openfreemap.org), OpenMapTiles, OpenStreetMap contributors | Street map |
 
 React, TypeScript, Vite, MapLibre GL JS, geotiff.js, Turf, TweetNaCl, qrcode, Vitest and the Commissioner and Crimson Pro fonts (SIL Open Font License).
