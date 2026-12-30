@@ -185,7 +185,7 @@ describe("shipment gate", () => {
     const g = gate(l, allClear);
     expect(g.open).toBe(false);
     expect(g.items.map((i) => i.fixable)).toEqual([false, true]);
-    expect(g.items[1].problems[0]).toMatchObject({ farmId: null, message: expect.stringContaining("unknown origin") });
+    expect(g.items[1].problems[0]).toMatchObject({ farmId: null, message: expect.stringContaining("No farm is recorded") });
     expect(gate(removeFromShipment(l, "X"), allClear).open).toBe(true);
   });
   it("keeps a batch blocked once unknown wood is milled into it, however little", () => {

@@ -17,6 +17,7 @@ import ChainStage from "./ChainStage";
 import { DEMO } from "./demo";
 import { CheckDetails, FarmMark, ReviewForm, SAMPLE_REVIEW, verdictOf } from "./FarmPanel";
 import { isPhone } from "./phone";
+import FarmNames, { type FarmWords } from "./FarmNames";
 import HelpDialog from "./HelpDialog";
 import Hero from "./Hero";
 import ShipmentPanel from "./ShipmentPanel";
@@ -101,6 +102,22 @@ function Workspace({ demo }: { demo: boolean }) {
   const [help, setHelp] = useState(false);
   /** On a phone the map list is folded, so it doesn't cover the farm. */
   const [legend, setLegend] = useState(false);
+  /** The tap that closes the map list only closes it. It doesn't also pick a place on the map. */
+  const closingTap = useRef(false);
+  useEffect(() => {
+    const press = (e: PointerEvent) => {
+      const outside = legend && !(e.target as Element).closest?.(".layers, .layers-button");
+      closingTap.current = outside;
+      if (outside) setLegend(false);
+    };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setLegend(false); };
+    addEventListener("pointerdown", press, true);
+    addEventListener("keydown", key);
+    return () => {
+      removeEventListener("pointerdown", press, true);
+      removeEventListener("keydown", key);
+    };
+  }, [legend]);
   const [mapsFailed, setMapsFailed] = useState(false);
   /** What this demo step looked like at its start, to notice when the visitor changed something. */
   const [stepLedger, setStepLedger] = useState(ledger);
@@ -188,6 +205,7 @@ function Workspace({ demo }: { demo: boolean }) {
   }, [demo]);
 
   const tap = async (lon: number, lat: number) => {
+    if (closingTap.current) return;
     if (drawing) return setDrawing([...drawing, [lon, lat]]);
     if (editing) return;
     if (view !== "farms") show("farms");
@@ -242,7 +260,10 @@ function Workspace({ demo }: { demo: boolean }) {
     setFarms(farms.map((f) => (f.id === selectedId ? { ...f, geometry, check: null, review: null } : f)));
   };
 
-  const rename = (patch: Partial<Pick<Farm, "name" | "producer">>) => setFarms(farms.map((f) => (f.id === selectedId ? { ...f, ...patch } : f)));
+  const rename = (id: string, words: FarmWords, asked: boolean) => {
+    setFarms((all) => all.map((f) => (f.id === id ? { ...f, ...words } : f)));
+    if (asked) setToast({ text: "Farm details saved" });
+  };
 
   const saveReview = (draft: Pick<Review, "landUse" | "evidence" | "reason" | "reviewer" | "decision">) => {
     if (!selected) return;
@@ -304,7 +325,7 @@ function Workspace({ demo }: { demo: boolean }) {
         <a className="logo" href={BASE} title="Homepage" onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (demo) goHome(); else { setDrawing(null); pick(null); show("home"); if (home) scrollTo({ top: 0, behavior: "smooth" }); } }}>
         <img src={`${BASE}mark.svg`} alt="" width="54" height="54" />
         <div>
-          <h1>KashthShield</h1>
+          <h1 translate="no">KashthShield</h1>
           <p>{demo ? "Demo with sample data" : "Know where it grew"}</p>
         </div>
         </a>
@@ -327,7 +348,7 @@ function Workspace({ demo }: { demo: boolean }) {
             drawing={drawing}
             editing={editing}
             onTap={tap}
-            onPickFarm={(id) => { if (view !== "farms") show("farms"); pick(id); }}
+            onPickFarm={(id) => { if (closingTap.current) return; if (view !== "farms") show("farms"); pick(id); }}
             onMoveCorner={moveCorner}
           />
           </Suspense>
@@ -338,7 +359,7 @@ function Workspace({ demo }: { demo: boolean }) {
             <legend className="hidden-text">Show on the map</legend>
             {SHOW_ESRI_PICTURES && <label><input type="checkbox" checked={layers.satellite} onChange={() => toggle("satellite")} /><i className="photo" />Satellite picture</label>}
             <label><input type="checkbox" checked={layers.forest} onChange={() => toggle("forest")} /><i style={{ background: CELL_COLOURS.forest }} />Forest in 2020</label>
-            <label><input type="checkbox" checked={layers.loss} onChange={() => toggle("loss")} /><i style={{ background: CELL_COLOURS.later }} />Trees lost later</label>
+            <label><input type="checkbox" checked={layers.loss} onChange={() => toggle("loss")} /><i style={{ background: CELL_COLOURS.later }} />Trees lost after 2020</label>
             <p><i style={{ background: CELL_COLOURS.both }} />Cleared forest</p>
           </fieldset>
           {home && <p className="map-hint">Tap the map for a quick look</p>}
@@ -402,7 +423,7 @@ function Workspace({ demo }: { demo: boolean }) {
                 <h2>Quick look</h2>
                 <p className="wide-only">Only the land inside the dashed square. Draw a farm to save a result.</p>
                 {preview.check ? <CheckDetails check={preview.check} preview /> : <Rings>Checking the maps</Rings>}
-                <button type="button" className="primary wide" onClick={startDrawing}><Icon name="edit" />Draw a farm here</button>
+                {preview.check?.status !== "nodata" && <button type="button" className="primary wide" onClick={startDrawing}><Icon name="edit" />Draw a farm here</button>}
               </>
             )}
 
@@ -411,12 +432,8 @@ function Workspace({ demo }: { demo: boolean }) {
             ) : (
               <>
                 <button type="button" className="back" onClick={() => pick(null)}><Icon name="back" />All farms</button>
-                {selected.sample ? <div><h2>{selected.name}</h2><p className="quiet">{selected.producer}</p></div> : (
-                  <div className="two">
-                    <label>Farm name<input value={selected.name} maxLength={60} onChange={(e) => rename({ name: e.target.value })} /></label>
-                    <label>Grower<input value={selected.producer} maxLength={60} placeholder="Who owns it?" onChange={(e) => rename({ producer: e.target.value })} /></label>
-                  </div>
-                )}
+                <div><h2>{selected.name}</h2>{selected.sample && <p className="quiet">{selected.producer}</p>}</div>
+                {!selected.sample && <FarmNames key={`names-${selected.id}`} farm={selected} onSave={(words, asked) => rename(selected.id, words, asked)} />}
                 {selected.check ? (
                   <CheckDetails check={selected.check} review={selected.review}>
                     {selected.check.status === "review" && <button type="button" className={selected.review ? "" : "primary"} onClick={() => setReviewing(true)}><Icon name="eye" />{selected.review ? "Change the review" : "Look at the pictures"}</button>}

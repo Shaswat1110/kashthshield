@@ -1,5 +1,5 @@
 import Fold from "./Fold";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addToShipment, lotStatus, remainingKg, removeFromShipment, type Gate } from "../batches/ledger";
 import { shipmentDraftUrl, shipmentLocationFile } from "../export/shipment";
 import { qrSvg } from "../passport/passport";
@@ -59,6 +59,12 @@ export default function ShipmentPanel({ farms, ledger, gate, clearanceOf, produc
     setError("");
   }, [ledger, farms, product]);
 
+  // The new passport pops up under its button, and the page glides there so both are in view.
+  const buttons = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (draft) buttons.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [draft]);
+
   const attempt = async (work: () => void | Promise<void>) => {
     try {
       setError("");
@@ -85,7 +91,7 @@ export default function ShipmentPanel({ farms, ledger, gate, clearanceOf, produc
       <div className={`gate ${empty ? "empty-gate" : gate.open ? "open" : "shut"}`} role="status">
         <div>
           <strong>{empty ? "Nothing in it yet" : gate.open ? "Ready to go" : "Blocked"}</strong>
-          <p>{empty ? "Add wood below." : gate.open ? gate.reason : mixed ? "A batch has blocked wood mixed into it. Take the whole batch out." : "Some wood isn't cleared. Take it out."}</p>
+          <p>{empty ? "Add wood below." : gate.open ? gate.reason : mixed ? "A batch has blocked wood mixed into it. Take the whole batch out." : "Some wood can't be sent. Take it out."}</p>
         </div>
         <Barrier open={gate.open} />
       </div>
@@ -135,18 +141,18 @@ export default function ShipmentPanel({ farms, ledger, gate, clearanceOf, produc
         <section>
           <h3>For the buyer</h3>
           {setProduct ? <ProductForm product={product} setProduct={setProduct} /> : <p className="wide-only">{product.title}, {product.speciesCommon.toLowerCase()} wood</p>}
-          <div className="split">
+          <div className="split buyer-buttons" ref={buttons}>
             <button type="button" className="primary" disabled={!gate.open || gaps.length > 0} onClick={makePassport}><Icon name="qr" />Make passport</button>
-            <button type="button" disabled={!gate.open} onClick={saveFile}><Icon name="download" />Farm locations</button>
+            <button type="button" disabled={!gate.open} onClick={saveFile}><Icon name="download" />Location file</button>
           </div>
           {gate.open && gaps.length > 0 && <p className="small">The passport still needs {gaps.join(" and ")}.</p>}
           {error && <p className="problem" role="alert">{error}</p>}
           {draft && (
-            <figure className="qr card" ref={(card) => { card?.scrollIntoView({ block: "center" }); }}>
+            <figure className="qr card">
               <div dangerouslySetInnerHTML={{ __html: draft.svg }} />
               <figcaption>
                 <strong>Scan it with a phone</strong>
-                <p className="small">It isn't signed yet. Only the office that holds the secret key can sign.</p>
+                <p className="small">This is a draft. It isn't signed yet.</p>
                 <a className="button" href={draft.url}>Open passport<Icon name="next" /></a>
               </figcaption>
             </figure>
@@ -156,12 +162,9 @@ export default function ShipmentPanel({ farms, ledger, gate, clearanceOf, produc
 
       {!setProduct && (
         <section className="card">
-          <h3>Try to cheat a signed passport</h3>
-          <p className="wide-only">Change its weight and see if the check notices.</p>
-          <div className="split">
-            <a className="button primary" href={`${BASE}p/sample-reviewed`}><Icon name="eye" />With a review</a>
-            <a className="button" href={`${BASE}p/sample-clean`}><Icon name="check" />No warnings</a>
-          </div>
+          <h3>Can someone fake a passport?</h3>
+          <p>Open a signed one and try to change its weight.</p>
+          <a className="button primary" href={`${BASE}p/sample-reviewed`}><Icon name="eye" />Open a signed passport</a>
         </section>
       )}
     </>

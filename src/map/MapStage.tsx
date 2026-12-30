@@ -79,7 +79,7 @@ function addLayers(map: MapLibreMap) {
 
 const AREA: [number, number, number, number] = [BOUNDS.west, BOUNDS.south, BOUNDS.east, BOUNDS.north];
 
-function flyTo(map: MapLibreMap, farm: Farm, atOnce = false) {
+function flyTo(map: MapLibreMap, farm: Pick<Farm, "geometry">, atOnce = false) {
   const [w, s, e, n] = bbox(farm.geometry);
   const calm = atOnce || matchMedia("(prefers-reduced-motion: reduce)").matches;
   map.fitBounds([w, s, e, n], { padding: isPhone() ? 28 : 90, maxZoom: 16.5, duration: calm ? 0 : 1200 });
@@ -184,6 +184,9 @@ export default function MapStage(props: Props) {
 
   useEffect(() => {
     setData("preview", outline(preview));
+    // From far away the checked square is only a dot, so go there.
+    const map = mapRef.current;
+    if (map && preview && map.getZoom() < 13.5) flyTo(map, { geometry: preview });
   }, [preview, ready]);
 
   useEffect(() => {

@@ -109,7 +109,7 @@ export default function ReviewStage({ farm, knownDates, onDates }: Props) {
   const caption = (release: PictureRelease, date: string | null | undefined) => (
     <>
       <strong title={`Published by Esri on ${formatDate(release.published)}`}>{date ? formatDate(date) : date === null ? "Date not known" : "Finding the date"}</strong>
-      {date && <span>{date <= "2020-12-31" ? "Before" : "After"} the EU date<span className="wide-only"> (31 December 2020)</span></span>}
+      {date && <span>{date <= "2020-12-31" ? "Before" : "After"} the EU's cut-off<span className="wide-only"> date, 31 December 2020</span></span>}
     </>
   );
   // Buttons carry the real date of the picture, so they can't disagree with it.

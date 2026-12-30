@@ -56,12 +56,12 @@ const ha = (v: number) => `${v < 0.1 ? v.toFixed(2) : v.toFixed(1)} hectares`;
 function reasonsFor(m: Measured, status: CheckStatus, edgeOnly: boolean, small: boolean): string[] {
   const out: string[] = [];
   if (m.overlapHa > TINY_HA) out.push(`${ha(m.overlapHa)} of this land was forest in 2020, and its trees were gone later.`);
-  else if (m.lossHa > TINY_HA) out.push("Trees were lost here after 2020, but the map did not show forest on that part.");
+  else if (m.lossHa > TINY_HA) out.push("Some trees disappeared here after 2020, but the map didn't count that spot as forest.");
   if (m.forestHa >= LIMITS.forestHa && m.overlapHa <= TINY_HA)
-    out.push("The map thinks this land is a forest. From space, an orchard can look just like one, so a person has to check.");
+    out.push("The map counts this land as forest, but an orchard can look the same from space. A person has to check.");
   if (m.earlyLossHa > TINY_HA)
-    out.push("Some trees here were cut before 2021. The map records only one cutting for each spot, so it could miss a later one.");
-  if (edgeOnly) out.push("The main warning is only along the border, so it may belong to the neighbour's land.");
+    out.push("Some trees here disappeared before 2021. The map keeps only one date for each spot, so it could miss a later loss.");
+  if (edgeOnly) out.push("The warning is only along the edge, so it may be about the neighbour's land.");
   if (small) out.push("This farm is smaller than 0.5 hectares. The maps are less exact on land this small, so a person has to check.");
   if (status === "clear")
     out.push(m.forestHa > TINY_HA ? "Almost no forest in 2020, and no trees lost since then." : "No forest here in 2020, and no trees lost since then.");
@@ -81,7 +81,7 @@ export async function checkFarm(geometry: Polygon, maps: MapReader): Promise<Far
   if (problems.length) return { result: { status: "nodata", reasons: problems, edgeOnly: false, ...EMPTY, geometryKey: key }, image: null };
   const full = await measure(geometry, maps);
   if (!full) {
-    const reasons = ["Part of this farm is outside our map area, so we can't check it."];
+    const reasons = ["This land isn't fully inside our map area, so we can't check it. A dashed line on the map shows the area."];
     return { result: { status: "nodata", reasons, edgeOnly: false, ...EMPTY, geometryKey: key }, image: null };
   }
   const m = full.measured;

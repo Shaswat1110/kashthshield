@@ -206,8 +206,8 @@ export function lotStatus(ledger: Ledger, lotId: string, clearanceOf: ClearanceO
     if (clearance === "reviewed") reviewed = true;
     else if (clearance !== "clear") {
       const message = farmId === null
-        ? `"${name}" has an unknown origin. No farm is recorded for it.`
-        : `"${name}" comes from a farm that is not cleared yet. Open the farm to see why.`;
+        ? `We don't know where "${name}" grew. No farm is recorded for it.`
+        : `"${name}" comes from a farm that still has a warning. Open the farm to see why.`;
       problems.push({ sourceLotId: id, farmId, message });
     }
   }
