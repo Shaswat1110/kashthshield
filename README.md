@@ -1,6 +1,6 @@
 # KashthShield
 
-**[Open the app](https://shaswat1110.github.io/kashthshield/)** or **[start with the demo](https://shaswat1110.github.io/kashthshield/#demo=1)**
+**[Open the app](https://kashthshield.vercel.app/)** or **[start with the demo](https://kashthshield.vercel.app/#demo=1)** ([second copy on GitHub Pages](https://shaswat1110.github.io/kashthshield/))
 
 **See where your wood really came from.** KashthShield helps a wood exporter in Saharanpur look into satellite deforestation warnings, and keeps unexplained wood out of a shipment to the European Union (EU).
 
