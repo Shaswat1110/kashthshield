@@ -7,7 +7,7 @@
 | **Live app** | **[kashthshield.vercel.app](https://kashthshield.vercel.app/)** ([second copy](https://shaswat1110.github.io/kashthshield/)) |
 | **Guided demo** | [Seven steps with sample data](https://kashthshield.vercel.app/#demo=1), no login |
 | **Demo video** | [Watch it in 2 minutes 35 seconds](https://kashthshield.vercel.app/video.html) |
-| **Slides** | [PDF](https://kashthshield.vercel.app/KashthShield.pdf) |
+| **Slides** | [PDF](https://kashthshield.vercel.app/KashthShield.pdf) or [PowerPoint](https://kashthshield.vercel.app/KashthShield.pptx) |
 
 [![Short tour: a farm is drawn and checked, a 2019 picture shows planted rows, and unknown wood blocks a shipment](docs/tour.gif)](https://kashthshield.vercel.app/video.html)
 
