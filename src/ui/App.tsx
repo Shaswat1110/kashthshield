@@ -262,7 +262,9 @@ function Workspace({ demo }: { demo: boolean }) {
 
   const rename = (id: string, words: FarmWords, asked: boolean) => {
     setFarms((all) => all.map((f) => (f.id === id ? { ...f, ...words } : f)));
-    if (asked) setToast({ text: "Farm details saved" });
+    if (!asked) return;
+    pick(null); // saving finishes this farm, so go back to the list
+    setToast({ text: "Farm details saved" });
   };
 
   const saveReview = (draft: Pick<Review, "landUse" | "evidence" | "reason" | "reviewer" | "decision">) => {
