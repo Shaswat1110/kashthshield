@@ -34,12 +34,15 @@ const TOP = 44;
 /** Space under the boxes for lines that skip a column. */
 const LANE = 30;
 /** On a phone the path runs from top to bottom at full text size. Three boxes fit side by side. */
-const ROW_GAP = 40;
-const SIDE = 10;
-const NARROWEST = 104;
+const ROW_GAP = 30;
+const SIDE = 8;
+const NARROWEST = 80;
 
 interface Place { x: number; y: number; w: number; h: number }
 interface Drawn extends Link { d: string; x: number; y: number }
+
+/** On a phone a lot shows only what is left. The line above it already says how much came in. */
+const shortLines = (n: Node) => (n.left === undefined ? n.lines : n.lines.slice(-1));
 
 /** Phone version of the drawing: one row for each stage, with the boxes sharing the width. */
 function stack(rows: Node[][], links: Link[], room: number) {
@@ -52,8 +55,9 @@ function stack(rows: Node[][], links: Link[], room: number) {
   const rowTop: number[] = [];
   let y = 3;
   for (const row of rows) {
-    const w = Math.min(240, (usable - SIDE * (row.length - 1)) / Math.max(1, row.length));
-    const h = Math.max(...row.map((n) => (n.id === "shipment" ? 40 + 18 * n.lines.length : n.left === undefined ? 66 : 90)));
+    const w = Math.min(190, (usable - SIDE * (row.length - 1)) / Math.max(1, row.length));
+    // One or two lines of name, one line of facts, and the bar for what is left.
+    const h = Math.max(...row.map((n) => 12 + 15 * (n.title.length * 6.2 > w - 18 ? 2 : 1) + 15 * shortLines(n).length + (n.left === undefined ? 0 : 7)));
     const start = 2 + (usable - (w * row.length + SIDE * (row.length - 1))) / 2;
     rowTop.push(y);
     row.forEach((n, i) => place.set(n.id, { x: start + i * (w + SIDE), y, w, h }));
@@ -73,7 +77,7 @@ function stack(rows: Node[][], links: Link[], room: number) {
     if (!jump) return [{ ...l, d: `M${x1},${y1} C${x1},${y1 + bend} ${x2},${y2 - bend} ${x2},${y2}`, x: (x1 + x2) / 2, y: (y1 + y2) / 2 }];
     const x = inner - 8 - 14 * lane++;
     const [down, up] = [rowTop[rowOf.get(l.from)! + 1], y2 - ROW_GAP];
-    return [{ ...l, d: `M${x1},${y1} C${x1},${y1 + bend} ${x},${y1 + bend} ${x},${down} L${x},${up} C${x},${y2 - bend} ${x2},${y2 - bend} ${x2},${y2}`, x: x - 20, y: up + 13 }];
+    return [{ ...l, d: `M${x1},${y1} C${x1},${y1 + bend} ${x},${y1 + bend} ${x},${down} L${x},${up} C${x},${y2 - bend} ${x2},${y2 - bend} ${x2},${y2}`, x: x - 20, y: up + 10 }];
   });
   return { place, drawn, width: inner + 4, height: y - ROW_GAP + 3 };
 }
@@ -233,20 +237,20 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen, a
               <rect x={x} y={y} width={w} height={h} rx={14} />
               {n.left !== undefined && (
                 <>
-                  {w > 140 && <LogEnd x={x + w - 25} y={y + h - 31} rings={rings} />}
+                  {(!phone || n.title.length * 6.2 < w - 56) && <LogEnd x={x + w - 25} y={phone ? y + h / 2 - 3 : y + h - 31} rings={rings} />}
                   <rect className="stock" x={x + pad} y={y + h - 11} width={w - 2 * pad} height="4" rx="2" />
                   <rect className="stock-left" x={x + pad} y={y + h - 11} width={(w - 2 * pad) * n.left} height="4" rx="2" />
                 </>
               )}
-              <foreignObject x={x + pad} y={y + (phone ? 6 : 9)} width={w - 2 * pad + 2} height={h - 12}>
-                <div className="node-text"><strong>{n.title}</strong>{n.lines.map((line, i) => <span key={i} className={n.left === undefined ? "" : "short"}>{line}</span>)}</div>
+              <foreignObject x={x + pad} y={y + (phone ? 5 : 9)} width={w - 2 * pad + 2} height={h - 12}>
+                <div className="node-text"><strong>{n.title}</strong>{(phone ? shortLines(n) : n.lines).map((line, i) => <span key={i} className={n.left === undefined ? "" : "short"}>{line}</span>)}</div>
               </foreignObject>
             </g>
           );
         })}
         {drawn.map((l) => (
           <g key={`${l.from}-${l.to}`} className={`flow-kg${l.bad ? " bad" : ""}${dim(l.from, l.to)}`} transform={`translate(${l.x} ${l.y})`}>
-            <rect x="-26" y="-11" width="52" height="22" rx="11" /><text y="4.500">{formatKg(l.kg)}</text>
+            {phone ? <rect x="-23" y="-9" width="46" height="18" rx="9" /> : <rect x="-26" y="-11" width="52" height="22" rx="11" />}<text y="4.500">{formatKg(l.kg)}</text>
           </g>
         ))}
       </svg>

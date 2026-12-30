@@ -41,7 +41,7 @@ a { color: var(--moss); }
 .quiet { font-size: 0.92rem; color: var(--muted); }
 .quiet .icon { vertical-align: -2px; }
 .small { font-size: 0.94rem; color: var(--muted); }
-.phone-only { display: none; }
+@media (min-width: 860.02px) { .phone-only { display: none !important; } }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Buttons lift towards the pointer, catch a little light where it is, and sink when pressed */
@@ -131,7 +131,10 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .empty { padding: 22px; border: 2px dashed var(--line); border-radius: 16px; text-align: center; color: var(--muted); }
 .card { padding: 16px; background: var(--wash); border-radius: 16px; }
 .banner { display: flex; align-items: center; gap: 10px; padding: 11px 14px; background: #fdecee; border-radius: 13px; color: var(--lac); font-weight: 560; }
-.toast { pointer-events: none; position: absolute; left: 16px; width: 398px; bottom: 16px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 10px 8px 18px; border-radius: 16px; background: linear-gradient(135deg, #265934, #0e2419); color: #fff; box-shadow: 0 8px 24px #0e241966; animation: lift 0.35s var(--spring); }
+.toast { pointer-events: none; position: absolute; left: 16px; width: 398px; bottom: 16px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 10px 8px 18px; border-radius: 16px; background: linear-gradient(135deg, #265934, #0e2419); color: #fff; box-shadow: 0 8px 24px #0e241966; transform-origin: 50% 100%; animation: toast-in 0.5s var(--spring); }
+.toast.leaving { animation: toast-out 0.22s ease-in forwards; }
+.toast > span:not(.toast-icon) { flex: 1; }
+.toast-icon { flex: none; display: grid; place-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #1f2a20; animation: pop 0.45s 0.16s var(--spring) backwards; }
 .toast button { pointer-events: auto; --fill: #ffffff24; --drop: none; min-height: 38px; color: #fff; }
 
 /* First screen of the real app. This page scrolls: opening band, three steps, then a map almost as tall as the window. */
@@ -362,6 +365,8 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
 @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
 @keyframes lift { from { opacity: 0; transform: translateY(18px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(46px) scale(0.86); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(22px) scale(0.94); } }
 @keyframes pop { from { transform: scale(0.5); opacity: 0; } }
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes ring { 0% { opacity: 0; transform: scale(0.6); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1.08); } }
@@ -412,13 +417,17 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
   /* Less to read: the extra sentences are for the computer, and details open with a tap */
   .wide-only { display: none !important; }
-  .phone-only { display: block; }
   /* The way back is an arrow beside the title */
   .screen:has(> .back), .review-form { grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; }
   :is(.screen:has(> .back), .review-form) > * { grid-column: 1 / -1; }
   :is(.screen, .review-form) > .back { grid-column: 1; align-self: center; width: 44px; min-height: 44px; padding: 0; gap: 0; border-radius: 50%; font-size: 0; }
   :is(.screen, .review-form) > .back + :not(.two) { grid-column: 2; align-self: center; }
   .screen > .back + div .quiet { display: none; }
+  /* Saving is possible without scrolling through the whole form */
+  .review-form { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .review-form > :is(.back, h2, .quick-save) { grid-row: 1; }
+  .review-form > .quick-save { grid-column: 3; align-self: center; }
+  .card .split > * { white-space: nowrap; }
   .fold { border-radius: 14px; background: var(--wash); box-shadow: inset 0 0 0 1px var(--line); }
   .fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 8px 16px; border-radius: 14px; font-weight: 600; cursor: pointer; list-style: none; touch-action: manipulation; }
   .fold summary::-webkit-details-marker { display: none; }
@@ -440,10 +449,12 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
   .chain { position: static; padding: 18px var(--right) 14px var(--left); align-content: start; justify-items: start; gap: 12px; }
   .chain.stacked > svg { max-width: none; justify-self: center; }
-  .stacked .node-text { font-size: 12.5px; line-height: 1.2; }
-  .stacked .node-text strong { font-size: 13px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .stacked .node-text { font-size: 12px; line-height: 15px; }
+  .stacked .node-text strong { font-size: 12.5px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .stacked .node-text .short { max-width: none; }
-  .stacked .flow-kg text { font-size: 12.5px; }
+  .stacked .node-text.node-text { text-align: left; }
+  .stacked .node foreignObject { overflow: hidden; }
+  .stacked .flow-kg text { font-size: 12px; }
 
   .review-stage figcaption { padding: 7px 10px; }
   .review-stage figcaption strong { font-size: 1.02rem; }
@@ -495,7 +506,8 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
   .screen { gap: 12px; padding-block: 14px 24px; }
   .screen > section { gap: 8px; }
-  .screen:has(> .back), .review-form { grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; }
+  .screen:has(> .back) { grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; }
+  .review-form { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 10px; }
   :is(.screen, .review-form) > .back { width: 40px; min-height: 40px; }
   .sheet, .review-form { gap: 11px; }
   .sheet, .card { padding: 13px; border-radius: 14px; }

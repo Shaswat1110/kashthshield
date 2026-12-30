@@ -21,6 +21,7 @@ import HelpDialog from "./HelpDialog";
 import Hero from "./Hero";
 import ShipmentPanel from "./ShipmentPanel";
 import { emptyWork, loadWork, saveWork } from "./store";
+import ToastNote, { type Toast } from "./ToastNote";
 import WoodPanel, { type Change } from "./WoodPanel";
 
 export type View = "farms" | "wood" | "shipment";
@@ -30,7 +31,6 @@ interface Preview {
   geometry: Polygon;
   check: CheckResult | null;
 }
-interface Toast { text: string; undo?: () => void }
 
 /** "#demo=3" opens the demo at step 3. Anything else opens the real app. */
 const demoStep = (): number | null => {
@@ -85,7 +85,10 @@ function Workspace({ demo }: { demo: boolean }) {
   const [reviewing, setReviewing] = useState(demo && Boolean(start.reviewing));
   const [layers, setLayers] = useState<Layers>(() => (demo ? demoLayers(step) : { forest: true, loss: true, satellite: false }));
   const [message, setMessage] = useState("");
-  const [toast, setToast] = useState<Toast | null>(null);
+  const [toast, showToast] = useState<(Toast & { id: number }) | null>(null);
+  const toastCount = useRef(0);
+  /** Every message gets its own number, so the same words twice in a row still pop up twice. */
+  const setToast = (next: Toast | null) => showToast(next && { ...next, id: ++toastCount.current });
   const [help, setHelp] = useState(false);
   /** On a phone the map list is folded, so it doesn't cover the farm. */
   const [legend, setLegend] = useState(false);
@@ -121,12 +124,6 @@ function Workspace({ demo }: { demo: boolean }) {
   useEffect(() => {
     if (!demo) saveWork({ farms, ledger, product });
   }, [demo, farms, ledger, product]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   const clearanceOf = useMemo(() => clearanceIn(farms), [farms]);
   // Once wood has come from a farm, its outline is fixed. Otherwise the wood's origin could be rewritten.
@@ -330,7 +327,7 @@ function Workspace({ demo }: { demo: boolean }) {
             <p className="wide-only">{wandered ? "You're exploring on your own. Go back to this step at any time." : start.text}</p>
           </div>
           <div className="actions">
-            {wandered && <button type="button" onClick={() => goTo(step)}><Icon name="undo" />Reset step</button>}
+            {wandered && <button type="button" aria-label="Reset step" onClick={() => goTo(step)}><Icon name="undo" /><span>Reset<span className="wide-only"> step</span></span></button>}
             {step > 0 && !wandered && <button type="button" className="round" aria-label="Previous step" onClick={() => goTo(step - 1)}><Icon name="back" /></button>}
             {step < DEMO.length - 1 ? <button type="button" className="gold" onClick={() => goTo(step + 1)}>Next<Icon name="next" /></button> : <button type="button" className="gold" onClick={closeDemo}>Use the real app</button>}
           </div>
@@ -427,12 +424,7 @@ function Workspace({ demo }: { demo: boolean }) {
             {view === "shipment" && <ShipmentPanel farms={farms} ledger={ledger} gate={gate} clearanceOf={clearanceOf} product={product} setProduct={demo ? undefined : setProduct} change={change} onPassport={() => setToast(null)} />}
           </div>
         </div>
-        {toast && (
-          <div className="toast" role="status" key={toast.text}>
-            <span>{toast.text}</span>
-            {toast.undo && <button type="button" onClick={() => { toast.undo?.(); setToast(null); }}><Icon name="undo" />Undo</button>}
-          </div>
-        )}
+        {toast && <ToastNote key={toast.id} toast={toast} onGone={() => showToast((now) => (now?.id === toast.id ? null : now))} />}
       </aside>
       {help && <HelpDialog onClose={() => setHelp(false)} onClear={!demo && (farms.length > 0 || Object.keys(ledger.lots).length > 0) ? clearWork : undefined} />}
     </div>

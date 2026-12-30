@@ -101,6 +101,14 @@ export function ReviewForm({ farm, onSave, onCancel }: { farm: Farm; onSave: (d:
     decision: old?.decision ?? "accept",
   });
   const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
+  // In the demo nobody has to type: saving an unfinished form uses the example for the empty fields.
+  const blank = farm.sample && !(draft.evidence.trim() && draft.reason.trim() && draft.reviewer.trim());
+  const saveExample = () => onSave({
+    ...draft,
+    evidence: draft.evidence.trim() || SAMPLE_REVIEW.evidence,
+    reason: draft.reason.trim() || SAMPLE_REVIEW.reason,
+    reviewer: draft.reviewer.trim() || SAMPLE_REVIEW.reviewer,
+  });
   return (
     <form
       className="review-form"
@@ -111,6 +119,7 @@ export function ReviewForm({ farm, onSave, onCancel }: { farm: Farm; onSave: (d:
     >
       <button type="button" className="back" onClick={onCancel}><Icon name="back" />{farm.name}</button>
       <h2>Is it really a forest?</h2>
+      <button type={blank ? "button" : "submit"} key={blank ? "example" : "own"} className="primary quick-save phone-only" onClick={blank ? saveExample : undefined}><Icon name="check" />{blank ? "Save example" : "Save"}</button>
       <p className="wide-only">Compare the two pictures. Tree rows are a clue, but add other evidence too.</p>
       {farm.sample && <button type="button" className="soft" onClick={() => set(SAMPLE_REVIEW)}><Icon name="edit" />Fill in the example</button>}
       <label>This land is a

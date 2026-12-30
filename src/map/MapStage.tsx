@@ -131,11 +131,14 @@ export default function MapStage(props: Props) {
       else p.onTap(e.lngLat.lng, e.lngLat.lat);
     });
     // On a phone the credits start folded. The (i) button opens them.
-    if (isPhone()) {
-      const fold = () => box.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show");
-      map.once("styledata", fold);
-      map.once("load", fold);
-      setTimeout(fold, 2500); // a slow connection can delay "load" for a long time
+    const credits = box.current!.querySelector(".maplibregl-ctrl-attrib");
+    if (isPhone() && credits) {
+      // The map library opens the credits by itself. On a small screen only a tap may do that.
+      const close = () => { if (credits.classList.contains("maplibregl-compact-show")) credits.classList.remove("maplibregl-compact-show"); };
+      const fold = new MutationObserver(close);
+      close();
+      fold.observe(credits, { attributeFilter: ["class"] });
+      credits.querySelector(".maplibregl-ctrl-attrib-button")?.addEventListener("click", () => fold.disconnect(), { capture: true, once: true });
     }
     // Resizing stops a running flight, so skip it when nothing changed or the map is hidden.
     let hidden = false;
