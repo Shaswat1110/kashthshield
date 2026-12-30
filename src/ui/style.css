@@ -468,12 +468,11 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .app.home { grid-template: "header" auto "nav" auto "hero" auto "road" auto "stage" 62dvh "side" auto / minmax(0, 1fr); }
 
   /* The page colour shows behind the phone's own bars, so the site and the phone look like one piece.
-     Text slides under a see-through bar at the top and fades out at the bottom. */
+     Text slides under a see-through bar at the top. */
   body { background: #163828; }
   /* Dark behind the two bars, so no pale line can show where they meet */
   .app { background: linear-gradient(#1b412c, #1b412c) top / 100% calc(110px + env(safe-area-inset-top)) no-repeat var(--ground); }
   header { background: #163828; }
-  .app:not(.in-demo)::after, .passport::after { content: ""; position: fixed; z-index: 6; inset: auto 0 0; height: calc(26px + env(safe-area-inset-bottom)); background: linear-gradient(#16382800, #16382880 60%, #163828); pointer-events: none; }
   .passport { position: relative; }
   .passport-top { position: relative; margin: calc(-16px - env(safe-area-inset-top)) calc(-1 * var(--right)) 0 calc(-1 * var(--left)); padding: calc(10px + env(safe-area-inset-top)) var(--right) 14px var(--left); background: linear-gradient(#163828, #16382800), linear-gradient(110deg, #163828 30%, #2b6339 85%, #1f4d30); }
   .passport-top .brand-line { color: #fff; }
