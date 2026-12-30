@@ -378,7 +378,7 @@ function Workspace({ demo }: { demo: boolean }) {
           {home && <p className="map-hint">Tap the map for a quick look</p>}
         </div>
         {showReview && <Suspense fallback={null}><ReviewStage key={selected.id} farm={selected} knownDates={KNOWN_PICTURE_DATES[selected.id]} onDates={saveDates} /></Suspense>}
-        {(view === "wood" || view === "shipment") && <ChainStage farms={farms} ledger={ledger} clearanceOf={clearanceOf} shipmentOpen={gate.open} atEnd={view === "shipment"} />}
+        {(view === "wood" || view === "shipment") && <ChainStage farms={farms} ledger={ledger} clearanceOf={clearanceOf} shipmentOpen={gate.open} />}
       </main>
 
       {demo && (

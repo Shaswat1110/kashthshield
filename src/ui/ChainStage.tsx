@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { lotStatus, remainingKg } from "../batches/ledger";
 import type { Farm, FarmClearance, Ledger } from "../types";
+import { Icon } from "./bits";
 import { usePhone } from "./phone";
+import { useZoom } from "./useZoom";
 import { formatKg } from "./words";
 
 interface Props {
@@ -9,8 +11,6 @@ interface Props {
   ledger: Ledger;
   clearanceOf: (farmId: string) => FarmClearance;
   shipmentOpen: boolean;
-  /** On a narrow screen, start at the shipment instead of the farms. */
-  atEnd: boolean;
 }
 
 interface Node {
@@ -116,19 +116,22 @@ function pathOf(start: string, links: Link[]): Set<string> {
 }
 
 /** The wood's whole path: farm, raw lot, made batch, shipment. Trouble travels down the lines. */
-export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen, atEnd }: Props) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    box.current?.scrollTo({ left: atEnd ? box.current.scrollWidth : 0, behavior: "smooth" });
-  }, [atEnd]);
+export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen }: Props) {
   const phone = usePhone();
-  const [room, setRoom] = useState(350);
+  const [{ room, tall }, setRoom] = useState({ room: 350, tall: 400 });
+  const [size, setSize] = useState({ width: 1, height: 1 });
+  const drawing = Object.keys(ledger.lots).length > 0;
+  // All of the drawing is visible at first. On a phone it is already made for the width of the screen.
+  const fit = phone ? 1 : Math.max(0.45, Math.min(1.25, room / size.width, tall / size.height));
+  const { view, zoom, onKeyDown, canGrow, canShrink, grow, shrink, reset } = useZoom(fit, drawing);
   useEffect(() => {
-    if (!phone || !box.current) return;
-    const watch = new ResizeObserver(([entry]) => setRoom(Math.floor(entry.contentRect.width)));
-    watch.observe(box.current);
+    const frame = view.current?.parentElement;
+    if (!drawing || !frame) return;
+    // Measures the space around the frame's scroll bars, so they can't change the result.
+    const watch = new ResizeObserver(() => view.current && setRoom({ room: view.current.offsetWidth - 2, tall: view.current.offsetHeight - 2 }));
+    watch.observe(frame);
     return () => watch.disconnect();
-  }, [phone]);
+  }, [phone, drawing, view]);
   const [picked, setPicked] = useState<string | null>(null);
   const nodes: Node[] = [];
   const links: Link[] = [];
@@ -207,14 +210,24 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen, a
   let width = 24 + (last + 1) * COLUMN + LAST_WIDTH;
   let height = TOP + tallest + LANE * lanes + 14;
   if (phone) ({ place, drawn, width, height } = stack(columns.filter((c) => c.length), links, room));
+  if (size.width !== width || size.height !== height) setSize({ width, height });
+  const scale = fit * zoom;
   const lit = picked && place.has(picked) ? pathOf(picked, links) : null;
   const dim = (...ids: string[]) => (lit && !ids.every((id) => lit.has(id)) ? " dim" : "");
   const heads = ["Farm", "Raw wood", ...Array.from({ length: last - 1 }, () => "Finished batch"), "To the buyer"];
 
   return (
-    <div ref={box} className={phone ? "chain stacked" : "chain"} tabIndex={0} role="region" aria-label="Path of the wood from farm to shipment">
-      {phone && <h2>The path of the wood</h2>}
-      <svg viewBox={`0 0 ${width} ${height}`} style={phone ? { width, height } : { minWidth: width * 0.8, maxWidth: width * 1.25, maxHeight: height }} onClick={() => setPicked(null)}>
+    <div className={phone ? "chain stacked" : "chain"}>
+      <div className="chain-bar">
+        {phone ? <h2>The path of the wood</h2> : <p className="quiet chain-key"><i className="key-run" />Brown: known farm <i className="key-stop" />Red: blocked wood <span>Click a box to follow its wood.</span></p>}
+        <div className="zoom" role="group" aria-label="Size of the drawing">
+          <button type="button" aria-label="Zoom out" title="Zoom out" disabled={!canShrink} onClick={shrink}><Icon name="minus" /></button>
+          <button type="button" aria-label="Show everything" title="Show everything" disabled={!canShrink} onClick={reset}><Icon name="fit" size={18} /></button>
+          <button type="button" aria-label="Zoom in" title="Zoom in" disabled={!canGrow} onClick={grow}><Icon name="plus" /></button>
+        </div>
+      </div>
+      <div ref={view} className={canShrink ? "chain-view zoomed" : "chain-view"} style={phone ? { height: height + 4 } : undefined} tabIndex={0} role="region" aria-label="Path of the wood from farm to shipment" onKeyDown={onKeyDown}>
+      <svg viewBox={`0 0 ${width} ${height}`} style={{ width: width * scale, height: height * scale }} onClick={() => setPicked(null)}>
         {!phone && heads.map((h, c) => <text key={c} className="chain-head" x={12 + c * COLUMN} y="22">{h}</text>)}
         {drawn.map((l) => (
           <g key={`${l.from}-${l.to}`} className={`link${l.bad ? " bad" : ""}${dim(l.from, l.to)}`}>
@@ -254,7 +267,7 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen, a
           </g>
         ))}
       </svg>
-      <p className="quiet chain-key"><i className="key-run" />Moving: known farm <i className="key-stop" />Red: blocked wood <span>Tap a box to follow its wood.</span></p>
+      </div>
     </div>
   );
 }

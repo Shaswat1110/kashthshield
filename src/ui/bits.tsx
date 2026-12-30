@@ -6,6 +6,8 @@ const PATHS = {
   back: "M19 12H5M11 6l-6 6 6 6",
   next: "M5 12h14M13 6l6 6-6 6",
   plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
   check: "M5 12.5l4.5 4.5L19 7.5",
   alert: "M12 4L2.8 19.5h18.4zM12 10v4M12 16.8v.2",
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",

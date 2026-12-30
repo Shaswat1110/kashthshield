@@ -36,6 +36,7 @@ h1, h2 { font-family: var(--serif); font-weight: 700; }
 h2 { font-size: 1.85rem; line-height: 1.08; text-wrap: balance; }
 h3 { font-size: 1.1rem; font-weight: 660; line-height: 1.25; }
 a { color: var(--moss); }
+p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--moss); outline-offset: 2px; }
 .icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .quiet { font-size: 0.92rem; color: var(--muted); }
@@ -309,9 +310,19 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
 /* Path of the wood */
 .stage:has(.chain) { background: radial-gradient(80% 80% at 90% 0, #fbe9c6, transparent 60%), radial-gradient(70% 90% at 0 100%, #c9e3cd, transparent 65%), #edf4ec; }
-.chain { position: absolute; inset: 0; overflow: auto; padding: 28px; display: grid; align-content: center; justify-items: center; gap: 18px; }
-.chain > svg { width: 100%; height: auto; }
-.chain-empty { text-align: center; color: var(--muted); font-size: 1.1rem; }
+.chain { position: absolute; inset: 0; display: flex; flex-direction: column; }
+/* The frame around the drawing. When it is zoomed in, you move it by scrolling or dragging. */
+.chain-view { flex: 1; min-width: 0; min-height: 0; margin: 14px 14px 0; overflow: hidden; display: grid; overscroll-behavior: contain; border-radius: 14px; }
+.chain-view > svg { display: block; flex: none; margin: auto; }
+.chain-view.zoomed { overflow: auto; cursor: grab; box-shadow: 0 0 0 1px #b9cbbd; }
+.chain-view.dragging, .chain-view.dragging .node { cursor: grabbing; user-select: none; }
+.chain-bar { order: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 16px 14px 22px; }
+.zoom { flex: none; display: flex; margin-left: auto; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px -10px #0e241980, inset 0 0 0 1px var(--line); }
+.zoom button { width: 44px; min-height: 42px; padding: 0; border-radius: 14px; --fill: none; --drop: none; color: var(--moss-deep); }
+.zoom button + button::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 1px; background: var(--line); }
+.zoom button:disabled { color: #9aa79d; }
+@media (hover: hover) { .zoom button:not(:disabled):hover { --fill: #e4f1e4; transform: none; } }
+.chain-empty { display: grid; align-content: center; justify-items: center; gap: 18px; padding: 28px; text-align: center; color: var(--muted); font-size: 1.1rem; }
 .chain-empty > svg { max-width: 420px; }
 .chain-head { font-size: 15px; font-weight: 640; fill: var(--muted); }
 .flow { fill: none; stroke: #cda673; stroke-linecap: butt; transition: stroke 0.4s; }
@@ -338,7 +349,7 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .node-text strong { display: block; font-weight: 660; font-size: 13.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .node-text span { color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .node-text .short { max-width: 124px; }
-.chain-key { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; }
+.chain-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .chain-key i { width: 26px; height: 9px; border-radius: 5px; background: #cda673; }
 .chain-key .key-stop { margin-left: 8px; background: #bf3e4c; }
 .chain-key span { margin-left: 8px; }
@@ -394,6 +405,21 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .place { display: grid; gap: 8px; animation: arrive 0.3s var(--settle); }
 .place-map { height: 300px; border-radius: 14px; overflow: hidden; background: #57654f; }
 .passport footer { display: grid; gap: 6px; padding-top: 16px; border-top: 1.5px solid var(--line); font-size: 0.9rem; color: var(--muted); }
+
+/* Slim scroll bars in the site's green, without arrows. Touch screens keep their own, which hide by themselves. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { min-height: 44px; min-width: 44px; border: 3px solid transparent; border-radius: 8px; background: #1e6a4366 padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #1e6a43b3 padding-box; }
+  ::-webkit-scrollbar-thumb:active { background: #114429 padding-box; }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #1e6a4380 transparent; } }
+  @media (min-width: 860.02px) {
+    /* The bar has its own lane, so nothing moves when it appears */
+    .panel { scrollbar-gutter: stable; }
+    .screen { padding-right: 8px; }
+  }
+}
 
 @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
 @keyframes lift { from { opacity: 0; transform: translateY(18px); } }
@@ -498,8 +524,10 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
   .corner-handle { width: 34px; height: 34px; border-width: 8px; touch-action: none; }
 
-  .chain { position: static; padding: 18px var(--right) 14px var(--left); align-content: start; justify-items: start; gap: 12px; }
-  .chain.stacked > svg { max-width: none; justify-self: center; }
+  .chain { position: static; padding: 14px var(--right) 14px var(--left); gap: 10px; }
+  .chain-bar { order: 0; padding: 0; }
+  /* One finger still scrolls the page. Two fingers zoom the drawing. */
+  .chain-view { flex: none; margin: 0; overscroll-behavior: auto; touch-action: pan-x pan-y; }
   .stacked .node-text { font-size: 12px; line-height: 15px; }
   .stacked .node-text strong { font-size: 12.5px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .stacked .node-text .short { max-width: none; }
@@ -613,7 +641,8 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .review-stage figcaption { padding: 5px 10px; }
   .review-stage figcaption > span, .review-bar { font-size: 0.86rem; }
   .segmented button { min-height: 38px; }
-  .chain { padding-block: 14px 10px; gap: 9px; }
+  .chain { padding-block: 12px 10px; gap: 9px; }
+  .zoom button { width: 40px; min-height: 38px; }
 
   .demo { padding: 0 12px calc(7px + env(safe-area-inset-bottom)); }
   .demo-steps button { min-height: 26px; }
