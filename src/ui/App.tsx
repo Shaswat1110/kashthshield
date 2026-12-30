@@ -19,7 +19,7 @@ import { CheckDetails, FarmMark, ReviewForm, SAMPLE_REVIEW, verdictOf } from "./
 import { isPhone } from "./phone";
 import FarmNames, { type FarmWords } from "./FarmNames";
 import HelpDialog from "./HelpDialog";
-import Hero from "./Hero";
+import Hero, { Backdrop } from "./Hero";
 import ShipmentPanel from "./ShipmentPanel";
 import { emptyWork, loadWork, saveWork } from "./store";
 import ToastNote, { type Toast } from "./ToastNote";
@@ -335,6 +335,7 @@ function Workspace({ demo }: { demo: boolean }) {
   return (
     <div className={`app view-${view}${demo ? " in-demo" : ""}${home ? " home" : ""}${screen === "list" ? " at-list" : ""}`}>
       <header>
+        {home && <Backdrop />}
         <a className="logo" href={BASE} title="Homepage" onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (demo) goHome(); else { setDrawing(null); pick(null); show("home"); if (home) scrollTo({ top: 0, behavior: "smooth" }); } }}>
         <img src={`${BASE}mark.svg`} alt="" width="54" height="54" />
         <div>

@@ -166,10 +166,16 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .home aside { border: 0; }
 .home .panel:not(:has(.banner)) { display: none; }
 .home .toast { position: fixed; }
-.hero { grid-area: hero; position: relative; isolation: isolate; overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: center; gap: 48px; padding: 52px max(32px, 50vw - 590px) 96px; color: #fff; background: var(--canopy); }
-/* Slow light, and the growth rings of a cut log */
-.hero::before { content: ""; position: absolute; z-index: -1; inset: -60%; background: radial-gradient(28% 30% at 68% 36%, #6fb05aa6, transparent), radial-gradient(24% 28% at 34% 66%, #e9b76566, transparent), radial-gradient(22% 28% at 52% 52%, #2f8f6b80, transparent); animation: drift 12s ease-in-out infinite alternate; }
-.hero::after { content: ""; position: absolute; z-index: -1; right: max(-260px, 50vw - 960px); top: 50%; width: 1080px; height: 1080px; margin-top: -540px; background: url("./vortex.svg") center / 100% 100%; opacity: 0.2; -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent); animation: whirl 48s linear infinite; }
+.hero { grid-area: hero; position: relative; isolation: isolate; overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: center; gap: 48px; padding: 52px max(32px, 50vw - 590px) 96px; color: #fff; background: #1d4a30; }
+/* One picture behind the bar and the opening band. It is fixed to the window, and each of the two clips out its own part,
+   so the spiral runs on from one to the other, also while the page scrolls. */
+.home header, .hero { clip-path: inset(0); }
+.home header { background: none; }
+.home header::after { content: none; }
+.backdrop { position: fixed; z-index: -2; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; background: var(--canopy); pointer-events: none; }
+.backdrop i { position: absolute; }
+.backdrop i:first-child { inset: -40%; background: radial-gradient(28% 30% at 68% 36%, #6fb05aa6, transparent), radial-gradient(24% 28% at 34% 66%, #e9b76566, transparent), radial-gradient(22% 28% at 52% 52%, #2f8f6b80, transparent); animation: drift 12s ease-in-out infinite alternate; }
+.backdrop i:last-child { right: max(-260px, 50vw - 960px); top: -220px; width: 1080px; height: 1080px; background: url("./vortex.svg") center / 100% 100%; opacity: 0.24; -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent); animation: whirl 48s linear infinite; }
 .hero :focus-visible { outline-color: #fff; }
 .hero-words { display: grid; gap: 18px; animation: lift 0.7s var(--settle) backwards; }
 .hero h2 { font-size: clamp(2.6rem, 4.6vw, 4rem); line-height: 0.98; }
@@ -490,7 +496,7 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .in-demo .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
 
   .hero { grid-template-columns: minmax(0, 1fr); gap: 26px; padding: 30px 18px 66px; }
-  .hero::after { right: -520px; top: 62%; }
+  .backdrop i:last-child { right: -430px; top: -200px; }
   .hero-words button { width: 100%; }
   .road { gap: 0; margin: -44px 14px 14px; padding: 14px 4px; border-radius: 20px; background: #fff; box-shadow: 0 14px 30px -18px #0e2419a6, inset 0 0 0 1px var(--line); }
   .road button { flex-direction: column; justify-content: center; gap: 7px; padding: 4px; --fill: none; box-shadow: none; text-align: center; }
