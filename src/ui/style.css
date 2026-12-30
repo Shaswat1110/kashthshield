@@ -113,7 +113,9 @@ small { display: block; font-size: 0.88rem; font-weight: 420; color: var(--muted
 
 /* App frame: a bar with the tabs on top, the panel on the left, the map or the wood's path beside it */
 .app { position: relative; height: 100dvh; display: grid; grid-template: "header header" 76px "side stage" minmax(0, 1fr) "side guide" auto / 430px minmax(0, 1fr); }
-header { grid-area: header; display: flex; align-items: center; gap: 10px; padding: 0 22px 0 16px; background: linear-gradient(110deg, #1b2a22, #163828 40%, #2b6339 80%, #1c452d); color: #fff; }
+header { grid-area: header; position: relative; isolation: isolate; overflow: clip; display: flex; align-items: center; gap: 10px; padding: 0 22px 0 16px; background: linear-gradient(110deg, #1b2a22, #163828 40%, #2b6339 80%, #1c452d); color: #fff; }
+/* The growth rings of a cut log, very quiet, turning slowly behind the bar */
+header::after { content: ""; position: absolute; z-index: -1; right: -210px; top: 50%; width: 900px; height: 820px; margin-top: -410px; border-radius: 48% 52% 50% 50%; background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 21px, #f3dda826 22px 24px); -webkit-mask: linear-gradient(90deg, transparent 12%, #000 70%); mask: linear-gradient(90deg, transparent 12%, #000 70%); pointer-events: none; animation: rings 26s ease-in-out infinite alternate; }
 .logo { display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: auto; color: inherit; text-decoration: none; border-radius: 12px; }
 .logo > div { min-width: 0; }
 .logo img { flex: none; transition: transform 0.35s var(--spring); }
@@ -416,6 +418,9 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .app { height: auto; min-height: 100dvh; grid-template: "header" auto "nav" auto "stage" max(230px, 36dvh) "side" 1fr "guide" auto / minmax(0, 1fr); }
   .app:has(.review-stage) { grid-template-rows: auto auto max(350px, 46dvh) 1fr auto; }
   .app:has(.corners, .corner-handle) { grid-template-rows: auto auto max(230px, 50dvh) 1fr auto; }
+  /* A short list or the drawing step leaves room, so the map takes it. A long list pushes the map back to its normal size. */
+  .app.at-list { grid-template-rows: auto auto minmax(max(230px, 36dvh), 1fr) auto auto; }
+  .app:has(.corners) { grid-template-rows: auto auto minmax(max(230px, 50dvh), 1fr) auto auto; }
   .app.view-wood { grid-template-rows: auto auto auto 1fr auto; }
   /* The picture of the wood's path is one tap away, in the Wood tab */
   .view-shipment .stage, .stage:has(.chain-empty), .chain-key { display: none; }
@@ -433,7 +438,10 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .passport-top { position: relative; margin: calc(-16px - env(safe-area-inset-top)) calc(-1 * var(--right)) 0 calc(-1 * var(--left)); padding: calc(10px + env(safe-area-inset-top)) var(--right) 14px var(--left); background: linear-gradient(#163828, #16382800), linear-gradient(110deg, #163828 30%, #2b6339 85%, #1f4d30); }
   .passport-top .brand-line { color: #fff; }
   header { gap: 8px; padding: calc(6px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
-  .home header { position: static; }
+  .home header { position: relative; }
+  header::after { z-index: -2; right: -330px; width: 760px; }
+  /* The rings fade out before the tabs */
+  header::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#16382800 25%, #163828 92%); pointer-events: none; }
   header img { width: 46px; height: 46px; }
   header h1 { font-size: 1.3rem; }
   header p { font-size: 0.82rem; }
@@ -482,8 +490,9 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
   .map-hint { top: auto; bottom: 46px; }
   .layers-button { display: inline-flex; position: absolute; z-index: 2; top: 10px; left: 10px; padding: 6px 13px 6px 11px; box-shadow: 0 6px 18px -8px #0e2419b3; font-size: 0.92rem; }
-  .layers { display: none; z-index: 3; top: 60px; left: 10px; gap: 0; padding: 4px 14px; }
-  .layers.shown { display: grid; animation-delay: 0s; }
+  /* Opens out of its button and goes back into it */
+  .layers { z-index: 3; top: 60px; left: 10px; gap: 0; padding: 4px 14px; animation: none; visibility: hidden; opacity: 0; transform: translateY(-14px) scale(0.72); transform-origin: 22% 0; transition: transform 0.24s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.2s 0.04s ease-in, visibility 0s 0.24s; }
+  .layers.shown { visibility: visible; opacity: 1; transform: none; transition: transform 0.42s var(--spring), opacity 0.16s, visibility 0s; }
   .layers label, .layers p { min-height: 42px; font-size: 0.95rem; }
   .layers p { padding-top: 0; }
   .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }

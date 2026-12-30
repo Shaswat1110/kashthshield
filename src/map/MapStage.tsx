@@ -103,6 +103,7 @@ export default function MapStage(props: Props) {
       bounds: AREA,
       fitBoundsOptions: { padding: 20 },
       maxZoom: 18.5,
+      pixelRatio: Math.min(devicePixelRatio, 2), // sharper than the eye sees costs a phone a lot of time
       dragRotate: false,
       pitchWithRotate: false,
       attributionControl: { compact: true, customAttribution: [STREET_CREDIT, "Forest: EC JRC GFC2020 V4 | Tree loss: Hansen/UMD/Google/USGS/NASA"] },
@@ -246,7 +247,10 @@ export default function MapStage(props: Props) {
     lastSelected.current = selectedId;
     if (!selected) {
       // Back to the list of farms: show the whole area again, unless the visitor is looking at a spot or drawing.
-      if (before && !preview && !drawing) map.fitBounds(AREA, { padding: 20, duration: 900 });
+      if (before && !preview && !drawing) {
+        map.resize(); // the list gives the map more room
+        map.fitBounds(AREA, { padding: 20, duration: 900 });
+      }
       return;
     }
     map.resize(); // the map may have been hidden behind another screen

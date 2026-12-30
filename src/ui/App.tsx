@@ -30,6 +30,11 @@ const mapStage = import("../map/MapStage");
 const MapStage = lazy(() => mapStage);
 const ReviewStage = lazy(() => import("../review/ReviewStage"));
 loadStreets().catch(() => {});
+/** The page is there: now fetch what the map will ask for in a moment (listed by vite.config.ts). */
+const fetchMapFiles = () => {
+  const list = document.querySelector<HTMLMetaElement>('meta[name="map-files"]')?.content.split(" ") ?? [];
+  for (const file of list) fetch(file).catch(() => {});
+};
 
 export type View = "home" | "farms" | "wood" | "shipment";
 const HOME: [View, string, IconName] = ["home", "Home", "home"];
@@ -49,9 +54,11 @@ const demoStep = (): number | null => {
 /** The demo and the real app are the same screens with separate data. Neither can see the other's. */
 export default function App() {
   const [demo, setDemo] = useState(() => demoStep() !== null);
-  // Every farm check needs the two maps, so they start loading with the page.
+  // Every farm check needs the two maps, so fetch them early, but let the map on the screen go first.
+  useEffect(fetchMapFiles, []);
   useEffect(() => {
-    loadMaps().catch(() => {});
+    const timer = setTimeout(() => void mapStage.then(loadMaps).catch(() => {}), 2500);
+    return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
     const follow = () => setDemo(demoStep() !== null);
@@ -326,7 +333,7 @@ function Workspace({ demo }: { demo: boolean }) {
   }, [screen, step, editing]);
 
   return (
-    <div className={`app view-${view}${demo ? " in-demo" : ""}${home ? " home" : ""}`}>
+    <div className={`app view-${view}${demo ? " in-demo" : ""}${home ? " home" : ""}${screen === "list" ? " at-list" : ""}`}>
       <header>
         <a className="logo" href={BASE} title="Homepage" onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (demo) goHome(); else { setDrawing(null); pick(null); show("home"); if (home) scrollTo({ top: 0, behavior: "smooth" }); } }}>
         <img src={`${BASE}mark.svg`} alt="" width="54" height="54" />
