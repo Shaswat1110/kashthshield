@@ -42,7 +42,9 @@ interface Place { x: number; y: number; w: number; h: number }
 interface Drawn extends Link { d: string; x: number; y: number }
 
 /** On a phone a lot shows only what is left. The line above it already says how much came in. */
-const shortLines = (n: Node) => (n.left === undefined ? n.lines : n.lines.slice(-1));
+const shortLines = (n: Node) => (n.left === undefined ? n.lines : n.lines.slice(-1)).filter(Boolean);
+/** About how wide a box must be to show its text on one line. */
+const textWidth = (n: Node) => 22 + Math.max(n.title.length * 6.4, ...shortLines(n).map((line) => line.length * 5.8));
 
 /** Phone version of the drawing: one row for each stage, with the boxes sharing the width. */
 function stack(rows: Node[][], links: Link[], room: number) {
@@ -55,7 +57,8 @@ function stack(rows: Node[][], links: Link[], room: number) {
   const rowTop: number[] = [];
   let y = 3;
   for (const row of rows) {
-    const w = Math.min(row.length > 1 ? 164 : 190, (usable - SIDE * (row.length - 1)) / Math.max(1, row.length));
+    // Short names get small boxes, so one farm doesn't stretch across the screen.
+    const w = Math.min(Math.max(120, ...row.map(textWidth)), row.length > 1 ? 164 : 190, (usable - SIDE * (row.length - 1)) / Math.max(1, row.length));
     // One or two lines of name, one line of facts, and the bar for what is left.
     const h = Math.max(...row.map((n) => 9 + 14 * (n.title.length * 5.9 > w - 16 ? 2 : 1) + 14 * shortLines(n).length + (n.left === undefined ? 0 : 5)));
     const start = 2 + (usable - (w * row.length + SIDE * (row.length - 1))) / 2;
