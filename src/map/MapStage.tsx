@@ -133,6 +133,7 @@ export default function MapStage(props: Props) {
     // On a phone the credits start folded. The (i) button opens them.
     if (isPhone()) {
       const fold = () => box.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show");
+      map.once("styledata", fold);
       map.once("load", fold);
       setTimeout(fold, 2500); // a slow connection can delay "load" for a long time
     }

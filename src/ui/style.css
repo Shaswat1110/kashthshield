@@ -469,14 +469,114 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .passport > .tamper { grid-template-columns: 1fr; }
   .place-map { height: 240px; }
 }
+/* Compact sizes for a phone in the hand. All rem sizes follow the first line. */
+@media (max-width: 600px) {
+  :root { font-size: 14px; --left: max(14px, env(safe-area-inset-left)); --right: max(14px, env(safe-area-inset-right)); }
+  /* Below 16px, iPhones zoom in when a field is tapped */
+  input:not([type="checkbox"], [type="radio"]), select, textarea { min-height: 42px; padding: 6px 10px; font-size: 16px; }
+  h2 { font-size: 1.5rem; }
+  h3 { font-size: 1.05rem; }
+  button, .button { min-height: 40px; padding: 6px 13px; gap: 6px; border-radius: 11px; }
+  :is(button, .button) > .icon { width: 17px; height: 17px; }
+  .wide { min-height: 44px; font-size: 1rem; }
+  .round, .lot .round { width: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+
+  header { gap: 6px; padding-block: calc(4px + env(safe-area-inset-top)) 4px; }
+  header img { width: 34px; height: 34px; }
+  header h1 { font-size: 1.2rem; }
+  header p { font-size: 0.86rem; line-height: 1.25; }
+  header .demo-button { min-height: 36px; padding-inline: 12px; }
+  header .round { width: 36px; min-height: 36px; }
+  nav, .home nav { padding: 3px 5px; }
+  nav::before { top: 3px; bottom: 3px; border-radius: 11px; }
+  nav button { min-height: 40px; font-size: 0.96rem; }
+  nav .icon { width: 16px; }
+  nav .dot { width: 9px; height: 9px; }
+
+  .screen { gap: 12px; padding-block: 14px 24px; }
+  .screen > section { gap: 8px; }
+  .screen:has(> .back), .review-form { grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; }
+  :is(.screen, .review-form) > .back { width: 40px; min-height: 40px; }
+  .sheet, .review-form { gap: 11px; }
+  .sheet, .card { padding: 13px; border-radius: 14px; }
+  .empty { padding: 16px; border-radius: 14px; }
+  .choices label { min-height: 42px; padding: 6px 10px; }
+  .fold, .fold summary { border-radius: 12px; }
+  .fold summary { min-height: 42px; padding: 6px 13px; }
+  .fold > div { gap: 11px; padding: 4px 13px 13px; }
+
+  .hero { gap: 18px; padding: 22px 16px 54px; }
+  .hero-words { gap: 12px; }
+  .hero h2 { font-size: 2.1rem; line-height: 1.02; }
+  .hero-words p { font-size: 1.05rem; }
+  .hero-words .actions { flex-wrap: nowrap; gap: 8px; }
+  .hero-words button { flex: 1; min-height: 44px; padding-inline: 8px; font-size: 1rem; }
+  .passport-card { gap: 9px; padding: 14px 16px; border-radius: 18px; }
+  .passport-card strong { font-size: 1.15rem; }
+  .passport-card dd { font-size: 1.25rem; line-height: 1.2; }
+  .passport-card > svg { height: 26px; }
+  .road { margin-top: -38px; padding: 11px 4px; border-radius: 16px; }
+  .road li { gap: 5px; }
+  .road li > .icon { width: 18px; height: 18px; padding: 8px; }
+
+  .farm-list, .lots { gap: 8px; }
+  .farm-list button { min-height: 48px; padding: 7px 12px; }
+  .mark { padding: 2px 8px 1px; font-size: 0.88rem; }
+  .mark .icon { width: 13px; height: 13px; }
+  .verdict { gap: 11px !important; padding: 12px; border-radius: 14px; }
+  .verdict > div { gap: 3px; }
+  .verdict h3 { font-size: 1.25rem; }
+  .verdict-icon { width: 36px; height: 36px; }
+  .verdict-icon .icon { width: 20px; height: 20px; }
+  .bars { gap: 10px; }
+  .bar { height: 8px; }
+  .lot { gap: 5px; padding: 10px 12px; border-radius: 13px; }
+  .ship-row { gap: 8px; }
+  .ship-row button { min-height: 38px; padding: 4px 11px; }
+  .gate { min-height: 76px; padding: 11px 14px; border-radius: 14px; }
+  .gate strong { font-size: 1.35rem; }
+  .barrier { width: 72px; height: 54px; }
+
+  .layers-button { min-height: 36px; padding: 4px 11px 4px 9px; }
+  .layers-button i { width: 11px; height: 11px; }
+  .layers { top: 52px; padding: 2px 12px; }
+  .layers label, .layers p { min-height: 38px; }
+  .maplibregl-ctrl-group button { width: 38px !important; height: 38px !important; }
+  .map-hint { padding: 6px 14px; font-size: 0.96rem; }
+  .review-stage figcaption { padding: 5px 10px; }
+  .review-stage figcaption > span, .review-bar { font-size: 0.86rem; }
+  .segmented button { min-height: 38px; }
+  .chain { padding-block: 14px 10px; gap: 9px; }
+
+  .demo { padding: 0 12px calc(7px + env(safe-area-inset-bottom)); }
+  .demo-steps button { min-height: 26px; }
+  .demo h2 { font-size: 1.15rem; }
+  .in-demo .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .toast { min-height: 46px; padding: 5px 8px 5px 14px; }
+
+  .help > div { gap: 13px; padding: 18px 18px 20px; }
+  .help .lot-head { margin: -18px -18px 0; padding: 12px 18px 8px; }
+  .help dl { gap: 9px; }
+  .passport { gap: 14px; }
+  .passport h1 { font-size: 2rem; }
+  .passport > section { gap: 9px; }
+  .passport > .passport-main { gap: 14px; }
+  .brand-line img { width: 32px; height: 32px; }
+  .stamp { width: 52px; height: 52px; }
+  .stamp .icon { width: 25px; height: 25px; }
+  .facts { gap: 6px; margin-top: 9px; }
+  .facts > div { grid-template-columns: 104px 1fr; }
+  .place-map { height: 200px; }
+}
 @media (max-width: 480px) {
   nav .dot { position: absolute; top: 5px; right: 7px; }
   .demo-button .icon { display: none; }
 }
+@media (max-width: 340px) {
+  header { gap: 4px; }
+  header p { font-size: 0.78rem; }
+}
 @media (max-width: 360px) {
-  header img { width: 38px; height: 38px; }
-  header h1 { font-size: 1.15rem; }
-  header p { display: none; }
   .split, .screen > .actions { gap: 8px; }
   .split > * { padding-inline: 8px; }
   .ship-row { grid-template-columns: 1fr auto; }
