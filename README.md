@@ -25,6 +25,8 @@ The EU's deforestation rules [apply from 30 December 2026](https://trade.ec.euro
 4. **Check the shipment.** Only when every source is explained can you download the farm location file (GeoJSON) and make a passport.
 5. **Verify a passport.** The buyer scans a QR code. If one number was changed after signing, the check fails.
 
+The app starts empty and keeps your farms and wood in your own browser. Tap **Demo** for a seven-step tour with sample data. The demo never touches your own work.
+
 ![The path of the wood from farm to shipment. Wood without papers is red and blocks the shipment.](docs/wood-path.png)
 
 ## Our main finding
@@ -43,8 +45,6 @@ The 2020 forest map counts all 4 hectares of this land near Behat as forest. It 
 | someone changes a number? | Not covered | The signature check fails |
 
 Other tracing products exist. Our focus is settling a satellite warning with dated evidence, in steps that one person can do on a phone.
-
-The app starts empty and keeps your farms and wood in your own browser. Tap **Demo** for a seven-step tour with sample data. The demo never touches your own work.
 
 ## How it is built
 
