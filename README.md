@@ -64,7 +64,7 @@ The map files are already in `public/rasters`. To rebuild them, run `scripts/pre
 | `src/ui` | Screens |
 | `scripts` | Map preparation and passport signing |
 
-There is no server, account or database. Farm outlines stay in the browser, and every farm is checked again when the app opens. A draft passport link holds its data in the part after `#`, which browsers don't send to the server.
+There is no server, account or database. If GitHub Pages is slow, the two map files also load from a public copy of this repository on jsDelivr, and the app checks that the copy is identical. Farm outlines stay in the browser, and every farm is checked again when the app opens. A draft passport link holds its data in the part after `#`, which browsers don't send to the server.
 
 ## Agreement test
 

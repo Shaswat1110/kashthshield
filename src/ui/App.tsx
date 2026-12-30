@@ -49,6 +49,10 @@ const demoStep = (): number | null => {
 /** The demo and the real app are the same screens with separate data. Neither can see the other's. */
 export default function App() {
   const [demo, setDemo] = useState(() => demoStep() !== null);
+  // Every farm check needs the two maps, so they start loading with the page.
+  useEffect(() => {
+    loadMaps().catch(() => {});
+  }, []);
   useEffect(() => {
     const follow = () => setDemo(demoStep() !== null);
     addEventListener("hashchange", follow);
