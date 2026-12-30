@@ -34,7 +34,7 @@ const TOP = 44;
 /** Space under the boxes for lines that skip a column. */
 const LANE = 30;
 /** On a phone the path runs from top to bottom at full text size. Three boxes fit side by side. */
-const ROW_GAP = 30;
+const ROW_GAP = 26;
 const SIDE = 8;
 const NARROWEST = 80;
 
@@ -55,9 +55,9 @@ function stack(rows: Node[][], links: Link[], room: number) {
   const rowTop: number[] = [];
   let y = 3;
   for (const row of rows) {
-    const w = Math.min(190, (usable - SIDE * (row.length - 1)) / Math.max(1, row.length));
+    const w = Math.min(row.length > 1 ? 164 : 190, (usable - SIDE * (row.length - 1)) / Math.max(1, row.length));
     // One or two lines of name, one line of facts, and the bar for what is left.
-    const h = Math.max(...row.map((n) => 12 + 15 * (n.title.length * 6.2 > w - 18 ? 2 : 1) + 15 * shortLines(n).length + (n.left === undefined ? 0 : 7)));
+    const h = Math.max(...row.map((n) => 9 + 14 * (n.title.length * 5.9 > w - 16 ? 2 : 1) + 14 * shortLines(n).length + (n.left === undefined ? 0 : 5)));
     const start = 2 + (usable - (w * row.length + SIDE * (row.length - 1))) / 2;
     rowTop.push(y);
     row.forEach((n, i) => place.set(n.id, { x: start + i * (w + SIDE), y, w, h }));
@@ -231,13 +231,13 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen }:
         {!phone && heads.map((h, c) => <text key={c} className="chain-head" x={12 + c * COLUMN} y="22">{h}</text>)}
         {drawn.map((l) => (
           <g key={`${l.from}-${l.to}`} className={`link${l.bad ? " bad" : ""}${dim(l.from, l.to)}`}>
-            <path className="flow" d={l.d} strokeWidth={4 + 10 * Math.min(1, l.kg / 150)} />
+            <path className="flow" d={l.d} strokeWidth={phone ? 2.5 + 4 * Math.min(1, l.kg / 150) : 4 + 10 * Math.min(1, l.kg / 150)} />
             {!l.bad && <path className="flow-run" d={l.d} />}
           </g>
         ))}
         {nodes.map((n) => {
           const { x, y, w, h } = place.get(n.id)!;
-          const pad = phone ? 9 : 14;
+          const pad = phone ? 8 : 14;
           const rings = n.left === undefined ? 0 : new Set(sourcesBehind(ledger, n.id)).size;
           const pick = () => setPicked(picked === n.id ? null : n.id);
           return (
@@ -247,15 +247,15 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen }:
               onClick={(e) => { e.stopPropagation(); pick(); }}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }}
             >
-              <rect x={x} y={y} width={w} height={h} rx={14} />
+              <rect x={x} y={y} width={w} height={h} rx={phone ? 9 : 14} />
               {n.left !== undefined && (
                 <>
-                  {(!phone || n.title.length * 6.2 < w - 56) && <LogEnd x={x + w - 25} y={phone ? y + h / 2 - 3 : y + h - 31} rings={rings} />}
-                  <rect className="stock" x={x + pad} y={y + h - 11} width={w - 2 * pad} height="4" rx="2" />
-                  <rect className="stock-left" x={x + pad} y={y + h - 11} width={(w - 2 * pad) * n.left} height="4" rx="2" />
+                  {!phone && <LogEnd x={x + w - 25} y={y + h - 31} rings={rings} />}
+                  <rect className="stock" x={x + pad} y={y + h - (phone ? 7 : 11)} width={w - 2 * pad} height={phone ? 3 : 4} rx="2" />
+                  <rect className="stock-left" x={x + pad} y={y + h - (phone ? 7 : 11)} width={(w - 2 * pad) * n.left} height={phone ? 3 : 4} rx="2" />
                 </>
               )}
-              <foreignObject x={x + pad} y={y + (phone ? 5 : 9)} width={w - 2 * pad + 2} height={h - 12}>
+              <foreignObject x={x + pad} y={y + (phone ? 4 : 9)} width={w - 2 * pad + 2} height={h - (phone ? 7 : 12)}>
                 <div className="node-text"><strong>{n.title}</strong>{(phone ? shortLines(n) : n.lines).map((line, i) => <span key={i} className={n.left === undefined ? "" : "short"}>{line}</span>)}</div>
               </foreignObject>
             </g>
@@ -263,7 +263,7 @@ export default function ChainStage({ farms, ledger, clearanceOf, shipmentOpen }:
         })}
         {drawn.map((l) => (
           <g key={`${l.from}-${l.to}`} className={`flow-kg${l.bad ? " bad" : ""}${dim(l.from, l.to)}`} transform={`translate(${l.x} ${l.y})`}>
-            {phone ? <rect x="-23" y="-9" width="46" height="18" rx="9" /> : <rect x="-26" y="-11" width="52" height="22" rx="11" />}<text y="4.500">{formatKg(l.kg)}</text>
+            {phone ? <rect x="-20" y="-8" width="40" height="16" rx="8" /> : <rect x="-26" y="-11" width="52" height="22" rx="11" />}<text y={phone ? 3.9 : 4.5}>{formatKg(l.kg)}</text>
           </g>
         ))}
       </svg>

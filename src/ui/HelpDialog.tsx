@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PICTURE_CREDIT } from "../map/basemaps";
 import { Icon } from "./bits";
 
@@ -16,23 +16,34 @@ const WORDS: [string, string][] = [
 
 export default function HelpDialog({ onClose, onClear }: { onClose: () => void; onClear?: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     box.current?.showModal();
+    // Start at the title. Otherwise the browser jumps to the first button.
+    title.current?.focus({ preventScroll: true });
   }, []);
+  // The window slides away first, then it closes.
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => box.current?.close(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 200);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  const leave = () => setLeaving(true);
   return (
-    <dialog ref={box} className="help" aria-labelledby="help-title" onClose={onClose} onClick={(e) => e.target === box.current && box.current.close()}>
-      <div>
+    <dialog ref={box} className={leaving ? "help leaving" : "help"} aria-labelledby="help-title" onClose={onClose} onCancel={(e) => { e.preventDefault(); leave(); }} onClick={(e) => e.target === box.current && leave()}>
         <div className="lot-head">
-          <h2 id="help-title">What the words mean</h2>
-          <button type="button" className="round" aria-label="Close" onClick={() => box.current?.close()}><Icon name="close" /></button>
+          <h2 id="help-title" ref={title} tabIndex={-1}>What the words mean</h2>
+          <button type="button" className="round" aria-label="Close" onClick={leave}><Icon name="close" /></button>
         </div>
+      <div className="help-text">
         <dl>{WORDS.map(([word, meaning]) => <div key={word}><dt>{word}</dt><dd>{meaning}</dd></div>)}</dl>
         <p className="quiet">KashthShield collects evidence for the buyer. It doesn't approve wood or prove that it is legal. It covers only the Saharanpur area.</p>
         <p className="quiet">Maps: EC JRC GFC2020 V4 and Hansen/UMD/Google/USGS/NASA v1.13. {PICTURE_CREDIT}.</p>
         {onClear && (
           <div className="clear-work">
             <p>Your farms and wood are saved in this browser only.</p>
-            <button type="button" className="danger" onClick={() => { onClear(); box.current?.close(); }}><Icon name="trash" />Delete my work</button>
+            <button type="button" className="danger" onClick={() => { onClear(); leave(); }}><Icon name="trash" />Delete my work</button>
           </div>
         )}
       </div>

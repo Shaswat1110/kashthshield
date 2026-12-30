@@ -115,8 +115,8 @@ small { display: block; font-size: 0.88rem; font-weight: 420; color: var(--muted
 /* App frame: a bar with the tabs on top, the panel on the left, the map or the wood's path beside it */
 .app { position: relative; height: 100dvh; display: grid; grid-template: "header header" 76px "side stage" minmax(0, 1fr) "side guide" auto / 430px minmax(0, 1fr); }
 header { grid-area: header; position: relative; isolation: isolate; overflow: clip; display: flex; align-items: center; gap: 10px; padding: 0 22px 0 16px; background: linear-gradient(110deg, #1b2a22, #163828 40%, #2b6339 80%, #1c452d); color: #fff; }
-/* The growth rings of a cut log, very quiet, turning slowly behind the bar */
-header::after { content: ""; position: absolute; z-index: -1; right: -210px; top: 50%; width: 900px; height: 820px; margin-top: -410px; border-radius: 48% 52% 50% 50%; background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 21px, #f3dda826 22px 24px); -webkit-mask: linear-gradient(90deg, transparent 12%, #000 70%); mask: linear-gradient(90deg, transparent 12%, #000 70%); pointer-events: none; animation: rings 26s ease-in-out infinite alternate; }
+/* Wood grain winding into the middle like a slow whirlpool */
+header::after { content: ""; position: absolute; z-index: -1; right: -210px; top: 50%; width: 900px; height: 900px; margin-top: -450px; background: url("./vortex.svg") center / 100% 100%; opacity: 0.3; -webkit-mask: radial-gradient(closest-side, #000 45%, transparent 96%); mask: radial-gradient(closest-side, #000 45%, transparent 96%); pointer-events: none; animation: whirl 36s linear infinite; }
 .logo { display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: auto; color: inherit; text-decoration: none; border-radius: 12px; }
 .logo > div { min-width: 0; }
 .logo img { flex: none; transition: transform 0.35s var(--spring); }
@@ -128,10 +128,11 @@ header p { font-size: 0.92rem; color: #ecd3a2; white-space: nowrap; overflow: hi
 .demo-button { white-space: nowrap; }
 aside { grid-area: side; display: flex; flex-direction: column; min-height: 0; background: linear-gradient(#fbfdfa, #f3f8f2); border-right: 1px solid var(--line); }
 /* One gold pill slides behind the tab labels */
-nav { position: absolute; z-index: 3; top: 11px; left: 50%; width: min(430px, 100vw - 480px); transform: translateX(-50%); display: grid; grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); padding: 5px; border-radius: 18px; background: #0a1e1480; }
+nav { position: absolute; z-index: 3; top: 11px; left: 50%; width: min(max(430px, var(--tabs) * 124px), 100vw - 480px); transform: translateX(-50%); display: grid; grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); padding: 5px; border-radius: 18px; background: #0a1e1480; }
 nav::before { content: ""; position: absolute; left: 5px; top: 5px; bottom: 5px; width: calc((100% - 10px) / var(--tabs)); border-radius: 13px; background: var(--gold); box-shadow: 0 4px 14px #0000002e; transform: translateX(calc(100% * var(--at))); transition: transform 0.5s var(--settle); }
 nav button { --fill: none; --drop: none; gap: 7px; padding: 6px; color: #e5efe6; }
 nav button[aria-current] { color: #16281d; }
+@media (min-width: 860.02px) and (max-width: 980px) { nav .icon { display: none; } }
 nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 @media (hover: hover) { nav button:not([aria-current]):hover { --fill: #ffffff1f; } }
 .dot { flex: none; width: 11px; height: 11px; border-radius: 50%; outline: 2px solid #ffffffd9; animation: pop 0.35s var(--spring); }
@@ -168,7 +169,7 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .hero { grid-area: hero; position: relative; isolation: isolate; overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: center; gap: 48px; padding: 52px max(32px, 50vw - 590px) 96px; color: #fff; background: var(--canopy); }
 /* Slow light, and the growth rings of a cut log */
 .hero::before { content: ""; position: absolute; z-index: -1; inset: -60%; background: radial-gradient(28% 30% at 68% 36%, #6fb05aa6, transparent), radial-gradient(24% 28% at 34% 66%, #e9b76566, transparent), radial-gradient(22% 28% at 52% 52%, #2f8f6b80, transparent); animation: drift 12s ease-in-out infinite alternate; }
-.hero::after { content: ""; position: absolute; z-index: -1; right: max(-260px, 50vw - 960px); top: 50%; width: 1080px; height: 1000px; margin-top: -500px; border-radius: 48% 52% 50% 50%; background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 25px, #f3dda82b 26px 28px); -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent); animation: rings 26s ease-in-out infinite alternate; }
+.hero::after { content: ""; position: absolute; z-index: -1; right: max(-260px, 50vw - 960px); top: 50%; width: 1080px; height: 1080px; margin-top: -540px; background: url("./vortex.svg") center / 100% 100%; opacity: 0.2; -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent); animation: whirl 48s linear infinite; }
 .hero :focus-visible { outline-color: #fff; }
 .hero-words { display: grid; gap: 18px; animation: lift 0.7s var(--settle) backwards; }
 .hero h2 { font-size: clamp(2.6rem, 4.6vw, 4rem); line-height: 0.98; }
@@ -189,16 +190,16 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .passport-card > div:first-child { gap: 12px; }
 .passport-card .stops { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; }
 .stops-line { position: absolute !important; left: 16.66%; right: 16.66%; top: 25px; height: 3px; border-radius: 2px; background: repeating-linear-gradient(90deg, #ffffff66 0 5px, transparent 5px 11px); }
-.stops-line i { display: block; height: 100%; border-radius: 2px; background: var(--sand); transform-origin: left; transition: transform 0.9s var(--settle); }
+.stops-line i { display: block; height: 100%; border-radius: 2px; background: var(--sand); transform-origin: left; transition: transform 0.55s var(--settle); }
 .stops button { flex-direction: column; gap: 1px; padding: 0; --fill: none; --drop: none; color: #dce8dc; font-weight: 420; font-size: 0.92rem; line-height: 1.3; }
-.stops button b { font: 700 1.2rem/1.2 var(--serif); opacity: 0; transform: translateY(5px); transition: opacity 0.4s 0.35s, transform 0.4s 0.35s var(--settle); }
+.stops button b { font: 700 1.2rem/1.2 var(--serif); opacity: 0; transform: translateY(5px); transition: opacity 0.25s 0.18s, transform 0.25s 0.18s var(--settle); }
 .stops .reached b { opacity: 1; transform: none; }
-.stop-icon { display: grid; place-content: center; width: 52px; height: 52px; margin-bottom: 5px; border-radius: 50%; background: #2c5a40; color: #ffffffb3; box-shadow: inset 0 0 0 1.5px #ffffff4d; transition: background 0.4s 0.3s, color 0.4s 0.3s, box-shadow 0.4s 0.3s; }
+.stop-icon { display: grid; place-content: center; width: 52px; height: 52px; margin-bottom: 5px; border-radius: 50%; background: #2c5a40; color: #ffffffb3; box-shadow: inset 0 0 0 1.5px #ffffff4d; transition: background 0.25s 0.15s, color 0.25s 0.15s, box-shadow 0.25s 0.15s; }
 .stops .reached .stop-icon { background: var(--sand); color: #1f2a20; box-shadow: none; }
 .stops [aria-current] .stop-icon { box-shadow: 0 0 0 5px #f0c27447; }
 .stops [aria-current] { color: #fff; }
 .passport-card .stop-text { display: grid; min-height: 2.9em; align-items: start; }
-.stop-text p { color: #f3f8f2; animation: arrive 0.45s var(--settle); }
+.stop-text p { color: #f3f8f2; animation: arrive 0.3s var(--settle); }
 .passport-card .button { justify-self: start; }
 
 /* Map */
@@ -356,7 +357,7 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
 /* Demo guide: a strip of its own, so the app above it looks exactly like the real one */
 .demo { grid-area: guide; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 22px; padding: 8px 22px 16px; background: linear-gradient(110deg, #163828, #265934 70%, #1c452d); color: #fff; position: relative; isolation: isolate; overflow: clip; }
-.demo::after { content: ""; position: absolute; z-index: -1; right: -120px; top: -330px; width: 760px; height: 700px; border-radius: 48% 52% 50% 50%; background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 25px, #f3dda81f 26px 28px); pointer-events: none; }
+.demo::after { content: ""; position: absolute; z-index: -1; right: -120px; top: 50%; width: 760px; height: 760px; margin-top: -380px; background: url("./vortex.svg") center / 100% 100%; opacity: 0.17; pointer-events: none; animation: whirl 48s linear infinite; }
 .demo-steps { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 0 -4px; }
 .demo-steps button { min-height: 26px; padding: 0; --fill: none; --drop: none; }
 .demo-steps button::before { content: ""; width: 100%; height: 6px; border-radius: 3px; background: #ffffff38; transition: background 0.3s; }
@@ -371,12 +372,18 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .demo :focus-visible { outline-color: #fff; }
 
 /* Help */
-.help { width: min(620px, calc(100vw - 32px)); max-height: min(760px, calc(100dvh - 32px)); padding: 0; border: 0; border-radius: 22px; color: inherit; overscroll-behavior: contain; }
+.help { width: min(620px, calc(100vw - 32px)); max-height: min(760px, calc(100dvh - 32px)); padding: 0; border: 0; border-radius: 22px; color: inherit; overflow: hidden; }
+/* The title stays still and only the text under it scrolls */
+.help[open] { display: flex; flex-direction: column; min-height: 0; }
 .help[open] { animation: lift 0.3s var(--settle); }
 /* The close button stays in reach on a small screen */
-.help .lot-head { position: sticky; top: 0; z-index: 1; flex-wrap: nowrap; margin: -22px -24px 0; padding: 16px 24px 12px; background: #fff; }
+.help .lot-head { flex: none; flex-wrap: nowrap; padding: 16px 24px 12px; background: #fff; }
+.help h2:focus { outline: none; }
 .help::backdrop { background: #0e2419a6; }
-.help > div { display: grid; gap: 18px; padding: 22px 24px 26px; }
+.help-text { min-height: 0; display: grid; gap: 18px; padding: 4px 24px 26px; overflow-y: auto; overscroll-behavior: contain; }
+.help, .help::backdrop { transition: opacity 0.2s, transform 0.2s cubic-bezier(0.5, 0, 0.75, 0); }
+.help.leaving { opacity: 0; transform: translateY(10px); }
+.help.leaving::backdrop { opacity: 0; }
 .help dl { display: grid; gap: 12px; }
 .help dt { font-weight: 660; }
 .help dd { color: var(--muted); }
@@ -430,7 +437,8 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes ring { 0% { opacity: 0; transform: scale(0.6); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1.08); } }
 .rings circle { transform-origin: 24px 24px; }
-@keyframes rings { from { transform: scale(0.94) rotate(-5deg); } to { transform: scale(1.07) rotate(7deg); } }
+@keyframes sheet { from { transform: translateY(100%); } }
+@keyframes whirl { to { transform: rotate(-1turn); } }
 @keyframes drift { from { transform: translate3d(-6%, -4%, 0); } to { transform: translate3d(7%, 5%, 0) rotate(14deg); } }
 @keyframes run { to { stroke-dashoffset: -14; } }
 @keyframes fresh { 0%, 40% { background: #fbf0df; border-color: #c39a66; } }
@@ -465,7 +473,7 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .passport-top .brand-line { color: #fff; }
   header { gap: 8px; padding: calc(6px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
   .home header { position: relative; }
-  header::after { z-index: -2; right: -330px; width: 760px; }
+  header::after { z-index: -2; right: -300px; width: 700px; height: 700px; margin-top: -350px; }
   /* The rings fade out before the tabs */
   header::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#16382800 25%, #163828 92%); pointer-events: none; }
   header img { width: 46px; height: 46px; }
@@ -528,12 +536,17 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .chain-bar { order: 0; padding: 0; }
   /* One finger still scrolls the page. Two fingers zoom the drawing. */
   .chain-view { flex: none; margin: 0; overscroll-behavior: auto; touch-action: pan-x pan-y; }
-  .stacked .node-text { font-size: 12px; line-height: 15px; }
-  .stacked .node-text strong { font-size: 12.5px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  /* Slim boxes and lines, so the drawing stays light on a small screen */
+  .stacked .node > rect:first-child { stroke-width: 1.5; }
+  .stacked .node[aria-pressed="true"] > rect:first-child { stroke-width: 3; }
+  .stacked .flow-kg rect { stroke-width: 1.1; }
+  .stacked .flow-run { stroke-width: 1.4; }
+  .stacked .node-text { font-size: 11.3px; line-height: 14px; }
+  .stacked .node-text strong { font-size: 11.8px; font-weight: 620; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .stacked .node-text .short { max-width: none; }
   .stacked .node-text.node-text { text-align: left; }
   .stacked .node foreignObject { overflow: hidden; }
-  .stacked .flow-kg text { font-size: 12px; }
+  .stacked .flow-kg text { font-size: 11px; }
 
   .review-stage figcaption { padding: 7px 10px; }
   .review-stage figcaption strong { font-size: 1.02rem; }
@@ -650,8 +663,12 @@ nav button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   .in-demo .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
   .toast { min-height: 46px; padding: 5px 8px 5px 14px; }
 
-  .help > div { gap: 13px; padding: 18px 18px 20px; }
-  .help .lot-head { margin: -18px -18px 0; padding: 12px 18px 8px; }
+  /* On a phone it comes up from the bottom, well clear of the clock and the camera */
+  .help[open] { inset: auto 0 0; width: 100%; max-width: none; max-height: min(82svh, 100svh - 84px); margin: 0; border-radius: 22px 22px 0 0; box-shadow: 0 90px 0 #fff; animation: sheet 0.36s var(--settle); }
+  .help.leaving { opacity: 1; transform: translateY(105%); }
+  html:has(.help[open]) { overflow: hidden; }
+  .help-text { gap: 13px; padding: 2px 18px calc(22px + env(safe-area-inset-bottom)); }
+  .help .lot-head { padding: 12px 18px 8px; }
   .help dl { gap: 9px; }
   .passport { gap: 14px; }
   .passport h1 { font-size: 2rem; }

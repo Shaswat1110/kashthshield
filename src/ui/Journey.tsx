@@ -15,7 +15,7 @@ export default function Journey() {
   const [touched, setTouched] = useState(false);
   useEffect(() => {
     if (touched || at === STOPS.length - 1) return;
-    const timer = setTimeout(() => setAt(at + 1), 3200);
+    const timer = setTimeout(() => setAt(at + 1), 1500);
     return () => clearTimeout(timer);
   }, [at, touched]);
   return (

@@ -1,3 +1,7 @@
 {
-  "rewrites": [{ "source": "/p/:id", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/p/:id", "destination": "/index.html" }],
+  "headers": [
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/(overlays|rasters)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] }
+  ]
 }
